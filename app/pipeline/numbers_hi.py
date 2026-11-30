@@ -129,6 +129,8 @@ FRACTION_BASES: dict[str, float] = {
 
 FRACTION_PREFIXES = {"sawa", "sava", "sadhe", "saadhe", "sade", "paune", "paun"}
 
+_VERB_BEFORE_DO = {"bhej", "de", "kar", "likh", "rakh", "bata", "daal", "laga", "pakad"}
+
 _TOKEN_RE = re.compile(r"[a-zA-Z0-9]+(?:\.[0-9]+)?|[^\w\s]|\s+")
 
 
@@ -265,8 +267,12 @@ def normalize_hindi_numbers(text: str) -> str:
     replacements: dict[int, tuple[int, str]] = {}
     wi = 0
     while wi < len(words):
-        # Skip single-word "no" when it is English negation rather than Hindi "nau"
-        if words[wi].lower() in {"one"} and wi > 0 and words[wi - 1].lower() in {"this", "that"}:
+        cur_low = words[wi].lower()
+        # Skip Hindi verb "do" ("bhej do", "de do", "kar do") and English "one" after determiner
+        if cur_low == "do" and wi > 0 and words[wi - 1].lower() in _VERB_BEFORE_DO:
+            wi += 1
+            continue
+        if cur_low == "one" and wi > 0 and words[wi - 1].lower() in {"this", "that"}:
             wi += 1
             continue
         val, next_wi = _parse_number_span(words, wi)

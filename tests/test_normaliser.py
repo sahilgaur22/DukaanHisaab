@@ -43,8 +43,8 @@ def test_full_sentence_normalisation_examples() -> None:
     out = normalize_text("Ramesh ne dedh sau diye aur sawa do sau ka saman udhaar")
     assert out == "Ramesh ne 150 diye aur 225 ka saman udhaar"
 
-    out_units = normalize_text("bhaiya 2 kilo aata aur ek ltr tel, pachees rupaye ka biscuit")
-    assert out_units == "bhaiya 2 kg aata aur 1 litre tel, 25 rupaye ka biscuit"
+    out_units = normalize_text("bhaiya 2 kilo aata aur ek tel bhej do, pachees rupaye ka biscuit")
+    assert out_units == "bhaiya 2 kg aata aur 1 tel bhej do, 25 rupaye ka biscuit"
 
     assert canonical_unit("किलो") == "kg"
     assert canonical_unit("pkts") == "packet"
