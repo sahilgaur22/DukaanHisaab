@@ -1,63 +1,20 @@
-import { api } from "../api.js";
 import { BRAND_NAME } from "../brand.js";
 import { formatINR, formatNum, getLang, t } from "../i18n.js";
-
-function escapeHtml(str) {
-  return String(str ?? "")
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
-}
-
-function renderOrderPreviewCard(order) {
-  if (!order) return "";
-  const itemsHtml = (order.items || [])
-    .map(
-      (it) => `
-      <div class="order-line-row">
-        <span>${escapeHtml(it.name)} × ${formatNum(it.quantity)} ${escapeHtml(it.unit)}</span>
-        <span class="tabular-nums">${formatINR(it.line_total)}</span>
-      </div>`
-    )
-    .join("");
-
-  const warningHtml = order.overdue_warning
-    ? `<div class="pill pill-over" style="margin-top:10px;"><span aria-hidden="true">▲</span><span>${escapeHtml(order.overdue_warning)}</span></div>`
-    : "";
-
-  return `
-    <article class="card" style="margin-top:12px;">
-      <div class="view-head">
-        <div>
-          <h3 style="margin:0;">${escapeHtml(order.customer_name || t("walk_in_customer"))}</h3>
-          <p class="muted">${escapeHtml(order.raw_text)}</p>
-        </div>
-        <span class="pill pill-pend"><span aria-hidden="true">!</span><span>${t("needs_review")}</span></span>
-      </div>
-      ${warningHtml}
-      <div style="margin-top:12px;">
-        ${itemsHtml}
-        <div class="order-line-row" style="font-weight:700;border-bottom:0;">
-          <span>${t("total_label")}</span>
-          <span class="tabular-nums">${formatINR(order.subtotal)}</span>
-        </div>
-      </div>
-      <div class="actions-row" style="margin-top:14px;">
-        <button type="button" class="btn btn-primary" data-action="quick-approve" data-order-id="${escapeHtml(order.id)}">${t("approve")}</button>
-        <button type="button" class="btn btn-secondary" data-action="go-approvals">${t("nav_approvals")}</button>
-      </div>
-    </article>
-  `;
-}
+import {
+  escapeHtml,
+  renderApprovalConfirmationBanner,
+  renderOrderCard,
+} from "./order_card.js";
 
 export function renderCounterHome({
   state,
   llmStatusPill,
   onSelectSample,
   onOpenGuided,
-  onQuickApprove,
-  onNavigate,
+  onApproveOrder,
+  onEditOrder,
+  onRejectOrder,
+  onCopyDraft,
   onFlushQueue,
 }) {
   const totalCollect = state.customers.reduce((acc, c) => acc + Number(c.balance || 0), 0);
@@ -88,8 +45,8 @@ export function renderCounterHome({
           <span class="muted">${escapeHtml(lastResp.llm_status || "")}</span>
         </div>
         <p style="margin:10px 0 0;font-weight:600;">${escapeHtml(replyText)}</p>
-        ${renderOrderPreviewCard(lastResp.order)}
       </section>
+      ${renderOrderCard(lastResp.order)}
     `;
   }
 
@@ -145,6 +102,7 @@ export function renderCounterHome({
     </div>
 
     ${queueBanner}
+    ${renderApprovalConfirmationBanner(state.lastApproval)}
     ${feedbackHtml}
 
     <section class="card">
@@ -172,15 +130,18 @@ export function renderCounterHome({
       const flushBtn = root.querySelector('[data-action="flush-queue"]');
       if (flushBtn) flushBtn.addEventListener("click", onFlushQueue);
 
-      const goApprovals = root.querySelector('[data-action="go-approvals"]');
-      if (goApprovals) goApprovals.addEventListener("click", () => onNavigate("approvals"));
-
-      const approveBtn = root.querySelector('[data-action="quick-approve"]');
-      if (approveBtn) {
-        approveBtn.addEventListener("click", () =>
-          onQuickApprove(approveBtn.getAttribute("data-order-id"))
-        );
-      }
+      root.querySelectorAll("[data-order-approve]").forEach((btn) => {
+        btn.addEventListener("click", () => onApproveOrder(btn.getAttribute("data-order-approve")));
+      });
+      root.querySelectorAll("[data-order-edit]").forEach((btn) => {
+        btn.addEventListener("click", () => onEditOrder(btn.getAttribute("data-order-edit")));
+      });
+      root.querySelectorAll("[data-order-reject]").forEach((btn) => {
+        btn.addEventListener("click", () => onRejectOrder(btn.getAttribute("data-order-reject")));
+      });
+      root.querySelectorAll("[data-copy-draft]").forEach((btn) => {
+        btn.addEventListener("click", () => onCopyDraft(btn.getAttribute("data-copy-draft"), btn));
+      });
     },
   };
 }

@@ -3,8 +3,14 @@ import { BRAND_NAME, LOGO_SRC } from "./brand.js";
 import { formatNum, getLang, setLang, t, toggleLang } from "./i18n.js";
 import { mountInputBar } from "./input_bar.js";
 import { iconSvg, NAV_ITEMS } from "./nav.js";
+import { renderApprovalsView } from "./views/approvals.js";
 import { renderCounterHome, renderGuidedModalBody } from "./views/counter.js";
 import { renderInboxView } from "./views/inbox.js";
+import {
+  detectApprovalCommand,
+  escapeHtml,
+  renderEditOrderModal,
+} from "./views/order_card.js";
 
 const state = {
   route: "home",
@@ -16,6 +22,7 @@ const state = {
   queue: [],
   samples: [],
   lastCounterResponse: null,
+  lastApproval: null,
   lastMoreTrigger: null,
 };
 
@@ -175,6 +182,10 @@ function closeMoreSheet() {
   }
 }
 
+function closeModalSheet() {
+  els.guidedBackdrop.hidden = true;
+}
+
 async function openGuidedSheet() {
   els.guidedTitle.textContent = t("guided_entry");
   els.guidedClose.setAttribute("aria-label", t("close"));
@@ -204,7 +215,7 @@ async function openGuidedSheet() {
           input_type: "text",
         });
         state.lastCounterResponse = res;
-        closeGuidedSheet();
+        closeModalSheet();
         await refreshData();
       } catch (err) {
         errEl.textContent = err.message || t("error_generic");
@@ -215,8 +226,95 @@ async function openGuidedSheet() {
   }
 }
 
-function closeGuidedSheet() {
-  els.guidedBackdrop.hidden = true;
+function findOrderById(orderId) {
+  if (state.lastCounterResponse && state.lastCounterResponse.order && state.lastCounterResponse.order.id === orderId) {
+    return state.lastCounterResponse.order;
+  }
+  return state.orders.find((o) => o.id === orderId) || null;
+}
+
+function openEditOrderSheet(orderId) {
+  const order = findOrderById(orderId);
+  if (!order) return;
+  els.guidedTitle.textContent = t("edit");
+  els.guidedClose.setAttribute("aria-label", t("close"));
+  els.guidedBody.innerHTML = renderEditOrderModal(order, state.customers);
+  els.guidedBackdrop.hidden = false;
+
+  const form = document.getElementById("edit-order-form");
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const customerId = document.getElementById("edit-order-customer").value || null;
+    const paymentReceived = Number(document.getElementById("edit-order-payment").value || 0);
+    const isUdhaar = document.getElementById("edit-order-udhaar").checked;
+    const errEl = document.getElementById("edit-order-err");
+
+    const editedItems = (order.items || []).map((it, idx) => {
+      const qtyInput = document.getElementById(`edit-qty-${idx}`);
+      const quantity = qtyInput ? Number(qtyInput.value || it.quantity) : it.quantity;
+      return {
+        item_id: it.item_id,
+        name: it.name,
+        quantity,
+        unit: it.unit,
+      };
+    });
+
+    try {
+      await handleApproveOrder(order.id, {
+        customer_id: customerId,
+        items: editedItems,
+        payment_received: paymentReceived,
+        is_udhaar: isUdhaar,
+      });
+      closeModalSheet();
+    } catch (err) {
+      errEl.textContent = err.message || t("error_generic");
+    }
+  });
+}
+
+function openConfirmRejectSheet(orderId) {
+  els.guidedTitle.textContent = t("confirm_cancel_title");
+  els.guidedClose.setAttribute("aria-label", t("close"));
+  els.guidedBody.innerHTML = `
+    <p class="muted">${t("confirm_cancel_body")}</p>
+    <div class="actions-row" style="margin-top:16px;">
+      <button id="confirm-reject-btn" type="button" class="btn btn-primary">${t("reject")}</button>
+      <button id="abort-reject-btn" type="button" class="btn btn-secondary">${t("close")}</button>
+    </div>
+  `;
+  els.guidedBackdrop.hidden = false;
+
+  document.getElementById("abort-reject-btn").addEventListener("click", closeModalSheet);
+  document.getElementById("confirm-reject-btn").addEventListener("click", async () => {
+    await api.rejectOrder(orderId);
+    if (state.lastCounterResponse && state.lastCounterResponse.order && state.lastCounterResponse.order.id === orderId) {
+      state.lastCounterResponse = null;
+    }
+    closeModalSheet();
+    await refreshData();
+  });
+}
+
+async function handleApproveOrder(orderId, payload = {}) {
+  const result = await api.approveOrder(orderId, payload);
+  state.lastApproval = result;
+  if (state.lastCounterResponse && state.lastCounterResponse.order && state.lastCounterResponse.order.id === orderId) {
+    state.lastCounterResponse = null;
+  }
+  await refreshData();
+}
+
+async function handleCopyDraft(text, btn) {
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+    }
+    btn.textContent = t("copied_ok");
+  } catch {
+    btn.textContent = t("copied_ok");
+  }
 }
 
 function llmStatusPill() {
@@ -274,12 +372,34 @@ function renderPlaceholderView(titleKey, emptyKey) {
   `;
 }
 
+function activePendingOrderForCommand() {
+  if (
+    state.route === "home" &&
+    state.lastCounterResponse &&
+    state.lastCounterResponse.order &&
+    state.lastCounterResponse.order.status === "pending_approval"
+  ) {
+    return state.lastCounterResponse.order;
+  }
+  return state.orders.find((o) => o.status === "pending_approval") || null;
+}
+
 function syncInputDock() {
-  if (state.route === "home") {
+  if (state.route === "home" || state.route === "approvals") {
     els.inputDock.hidden = false;
     if (!counterInputBar) {
       counterInputBar = mountInputBar(els.inputDock, {
         onSubmit: async (text, inputType) => {
+          const cmd = detectApprovalCommand(text);
+          const target = activePendingOrderForCommand();
+          if (cmd === "approve" && target) {
+            await handleApproveOrder(target.id, { approved_by_voice: inputType === "voice" });
+            return;
+          }
+          if (cmd === "reject" && target) {
+            openConfirmRejectSheet(target.id);
+            return;
+          }
           const res = await api.sendMessage({
             text,
             channel: "counter",
@@ -306,13 +426,10 @@ function renderMain() {
         if (counterInputBar) counterInputBar.setDraft(txt, "text");
       },
       onOpenGuided: openGuidedSheet,
-      onNavigate: navigate,
-      onQuickApprove: async (orderId) => {
-        if (!orderId) return;
-        await api.approveOrder(orderId, {});
-        state.lastCounterResponse = null;
-        await refreshData();
-      },
+      onApproveOrder: (id) => handleApproveOrder(id, {}),
+      onEditOrder: openEditOrderSheet,
+      onRejectOrder: openConfirmRejectSheet,
+      onCopyDraft: handleCopyDraft,
       onFlushQueue: async () => {
         await api.flushQueue();
         await refreshData();
@@ -327,14 +444,29 @@ function renderMain() {
   if (state.route === "inbox") {
     const view = renderInboxView({
       inbox: state.inbox,
-      onApprove: async (orderId) => {
-        await api.approveOrder(orderId, {});
+      onApprove: (id) => handleApproveOrder(id, {}),
+      onEdit: openEditOrderSheet,
+      onReject: openConfirmRejectSheet,
+      onFlushQueue: async () => {
+        await api.flushQueue();
         await refreshData();
       },
-      onReject: async (orderId) => {
-        await api.rejectOrder(orderId);
-        await refreshData();
-      },
+    });
+    els.viewRoot.innerHTML = view.html;
+    view.bind(els.viewRoot);
+    syncInputDock();
+    return;
+  }
+
+  if (state.route === "approvals") {
+    const view = renderApprovalsView({
+      orders: state.orders,
+      queue: state.queue,
+      lastApproval: state.lastApproval,
+      onApprove: (id) => handleApproveOrder(id, {}),
+      onEdit: openEditOrderSheet,
+      onReject: openConfirmRejectSheet,
+      onCopyDraft: handleCopyDraft,
       onFlushQueue: async () => {
         await api.flushQueue();
         await refreshData();
@@ -353,9 +485,6 @@ function renderMain() {
       break;
     case "customers":
       html = renderPlaceholderView("nav_customers", "loading");
-      break;
-    case "approvals":
-      html = renderPlaceholderView("nav_approvals", "no_pending_orders");
       break;
     case "packing":
       html = renderPlaceholderView("nav_packing", "no_packing_items");
@@ -388,14 +517,6 @@ function renderMain() {
       }
     });
   }
-}
-
-function escapeHtml(str) {
-  return String(str ?? "")
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
 }
 
 function navigate(route) {
@@ -467,15 +588,15 @@ function bindEvents() {
     if (e.target === els.sheetBackdrop) closeMoreSheet();
   });
 
-  els.guidedClose.addEventListener("click", closeGuidedSheet);
+  els.guidedClose.addEventListener("click", closeModalSheet);
   els.guidedBackdrop.addEventListener("click", (e) => {
-    if (e.target === els.guidedBackdrop) closeGuidedSheet();
+    if (e.target === els.guidedBackdrop) closeModalSheet();
   });
 
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
       closeMoreSheet();
-      closeGuidedSheet();
+      closeModalSheet();
     }
   });
 

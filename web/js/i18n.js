@@ -101,6 +101,24 @@ export const STRINGS = {
     en: "Namaste! Speak, record a voice note, or type your kirana order below.",
     hi: "नमस्ते! नीचे बोलकर, वॉइस नोट भेजकर या लिखकर अपना राशन ऑर्डर बताएँ।",
   },
+  approved_label: { en: "Approved", hi: "मंज़ूर" },
+  rejected_label: { en: "Cancelled", hi: "रद्द" },
+  voice_approve_hint: {
+    en: "Tap Approve, or speak / type 'haan' to approve.",
+    hi: "मंज़ूर दबाएँ, या 'हाँ' बोलकर या लिखकर मंज़ूर करें।",
+  },
+  save_and_approve: { en: "Save & Approve", hi: "सेव और मंज़ूर करें" },
+  copy_draft: { en: "Copy Confirmation", hi: "संदेश कॉपी करें" },
+  copied_ok: { en: "Copied", hi: "कॉपी हो गया" },
+  confirm_cancel_title: { en: "Cancel this order?", hi: "यह ऑर्डर रद्द करें?" },
+  confirm_cancel_body: {
+    en: "Cancelled orders are not added to the customer's ledger.",
+    hi: "रद्द किए गए ऑर्डर ग्राहक के खाते में नहीं जुड़ेंगे।",
+  },
+  source_counter_voice: { en: "Counter Voice", hi: "काउंटर आवाज़" },
+  source_counter_text: { en: "Counter Text", hi: "काउंटर टाइप" },
+  source_customer_voice: { en: "WhatsApp Voice (Sim)", hi: "व्हाट्सऐप वॉइस (सिम)" },
+  source_customer_text: { en: "WhatsApp Text (Sim)", hi: "व्हाट्सऐप टेक्स्ट (सिम)" },
 };
 
 const STORAGE_KEY = "dukaan_lang";
