@@ -49,6 +49,7 @@ def create_app() -> FastAPI:
         return {
             "status": "ok",
             "app": "DukaanHisaab",
+            "port": current.port,
             "llm_provider": current.llm_provider,
             "model_status": _quick_model_status(current),
             "keys": current.key_status(),

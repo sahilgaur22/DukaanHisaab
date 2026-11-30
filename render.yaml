@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: dukaan-hisaab
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: DATA_DIR
+        value: /app/data
+      - key: LLM_PROVIDER
+        value: groq
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GROQ_MODEL
+        value: llama-3.3-70b-versatile
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
+      - key: WHISPER_MODEL
+        value: tiny
+      - key: AUTO_SEND_ENABLED
+        value: "false"
+      - key: SENDER
+        value: none
