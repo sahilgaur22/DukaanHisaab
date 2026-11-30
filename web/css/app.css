@@ -450,3 +450,146 @@
   height: 22px;
   accent-color: var(--primary);
 }
+
+/* Reusable 56px Input Bar (equal mic + text) */
+.input-dock {
+  position: sticky;
+  bottom: calc(68px + env(safe-area-inset-bottom));
+  z-index: 25;
+  max-width: 1100px;
+  margin: 16px auto 0;
+  padding-top: 8px;
+}
+
+@media (min-width: 768px) {
+  .input-dock {
+    bottom: 12px;
+  }
+}
+
+.input-bar-wrap {
+  background: var(--canvas);
+  padding-top: 4px;
+}
+
+.input-bar-status-row {
+  min-height: 22px;
+  padding: 0 4px 4px;
+}
+
+.input-live-status {
+  font-size: 0.875rem;
+}
+
+.input-bar-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.input-shell {
+  flex: 1;
+  min-width: 0;
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--card);
+  border: 1.5px solid var(--control-border);
+  border-radius: var(--radius-input);
+  padding: 4px 4px 4px 14px;
+  box-shadow: var(--shadow);
+}
+
+.input-shell:focus-within {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.input-textarea {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  resize: none;
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.5;
+  padding: 8px 0;
+}
+
+.input-textarea::placeholder {
+  color: var(--text-2);
+}
+
+.input-send-btn {
+  width: 48px;
+  height: 48px;
+  min-width: 48px;
+  padding: 0;
+  border-radius: 10px;
+  flex-shrink: 0;
+}
+
+.input-send-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.input-mic-btn {
+  width: 56px;
+  height: 56px;
+  min-width: 56px;
+  padding: 0;
+  border-radius: 50%;
+  flex-shrink: 0;
+  box-shadow: var(--shadow);
+}
+
+.input-mic-btn.is-listening {
+  background: var(--primary-press);
+  border-color: var(--primary-press);
+  animation: mic-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes mic-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(58, 43, 32, 0.28);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgba(58, 43, 32, 0);
+  }
+}
+
+.sample-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.sample-chip {
+  font-size: 0.875rem;
+  text-align: left;
+  white-space: normal;
+  padding: 8px 14px;
+  height: auto;
+}
+
+.order-line-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--divider);
+}
+
+.actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+

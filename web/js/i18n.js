@@ -68,6 +68,19 @@ export const STRINGS = {
   error_generic: { en: "Something went wrong. Please retry.", hi: "कुछ गड़बड़ हुई। फिर से कोशिश करें।" },
   open_customer_chat: { en: "Open Customer Chat", hi: "ग्राहक चैट खोलें" },
   toggle_lang_label: { en: "Switch to Hindi", hi: "अंग्रेज़ी में बदलें" },
+  counter_mode_title: { en: "Counter Billing", hi: "काउंटर हिसाब" },
+  counter_hint: {
+    en: "Speak or type an order, payment, or udhaar entry below.",
+    hi: "नीचे बोलकर या लिखकर ऑर्डर, पैसे या उधार दर्ज करें।",
+  },
+  draft_ready: { en: "Draft Ready", hi: "ड्राफ्ट तैयार" },
+  walk_in_customer: { en: "Walk-in Customer", hi: "नकद ग्राहक" },
+  total_label: { en: "Total", hi: "कुल रकम" },
+  customer_label: { en: "Customer", hi: "ग्राहक" },
+  item_label: { en: "Item", hi: "सामान" },
+  quantity_label: { en: "Quantity", hi: "मात्रा" },
+  payment_label: { en: "Cash / UPI Paid", hi: "नकद / यूपीआई मिला" },
+  mark_udhaar: { en: "Add remaining to udhaar", hi: "बाकी रकम उधार में जोड़ें" },
 };
 
 const STORAGE_KEY = "dukaan_lang";

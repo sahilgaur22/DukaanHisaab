@@ -1,7 +1,9 @@
 import { api } from "./api.js";
 import { BRAND_NAME, LOGO_SRC } from "./brand.js";
-import { formatINR, formatNum, getLang, setLang, t, toggleLang } from "./i18n.js";
+import { formatNum, getLang, setLang, t, toggleLang } from "./i18n.js";
+import { mountInputBar } from "./input_bar.js";
 import { iconSvg, NAV_ITEMS } from "./nav.js";
+import { renderCounterHome, renderGuidedModalBody } from "./views/counter.js";
 
 const state = {
   route: "home",
@@ -11,8 +13,12 @@ const state = {
   orders: [],
   inbox: { pending_count: 0, orders: [], queued: [] },
   queue: [],
+  samples: [],
+  lastCounterResponse: null,
   lastMoreTrigger: null,
 };
+
+let counterInputBar = null;
 
 const els = {
   mobileBrandName: document.getElementById("mobile-brand-name"),
@@ -28,10 +34,15 @@ const els = {
   sideBottom: document.getElementById("side-nav-bottom"),
   bottomNav: document.getElementById("bottom-nav"),
   viewRoot: document.getElementById("view-root"),
+  inputDock: document.getElementById("input-dock"),
   sheetBackdrop: document.getElementById("more-sheet-backdrop"),
   sheetTitle: document.getElementById("more-sheet-title"),
   sheetList: document.getElementById("more-sheet-list"),
   sheetClose: document.getElementById("more-sheet-close"),
+  guidedBackdrop: document.getElementById("guided-sheet-backdrop"),
+  guidedTitle: document.getElementById("guided-sheet-title"),
+  guidedBody: document.getElementById("guided-sheet-body"),
+  guidedClose: document.getElementById("guided-sheet-close"),
 };
 
 function applyBrand() {
@@ -76,7 +87,6 @@ function renderLangButtons() {
 }
 
 function renderNav() {
-  // Desktop / Tablet sidebar & rail
   els.sideList.innerHTML = "";
   els.sideBottom.innerHTML = "";
 
@@ -99,7 +109,6 @@ function renderNav() {
     }
   }
 
-  // Mobile bottom tabs (5 max: 4 primary + More)
   els.bottomNav.innerHTML = "";
   const primary = NAV_ITEMS.filter((i) => i.mobilePrimary);
   const moreSelected = !primary.some((i) => i.id === state.route);
@@ -165,6 +174,50 @@ function closeMoreSheet() {
   }
 }
 
+async function openGuidedSheet() {
+  els.guidedTitle.textContent = t("guided_entry");
+  els.guidedClose.setAttribute("aria-label", t("close"));
+  els.guidedBody.innerHTML = `<p class="muted">${t("loading")}</p>`;
+  els.guidedBackdrop.hidden = false;
+
+  try {
+    const options = await api.getGuidedOptions();
+    els.guidedBody.innerHTML = renderGuidedModalBody(options);
+    const form = document.getElementById("guided-form");
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const customerId = document.getElementById("guided-customer").value || null;
+      const itemId = document.getElementById("guided-item").value || null;
+      const qty = Number(document.getElementById("guided-qty").value || 1);
+      const payment = Number(document.getElementById("guided-payment").value || 0);
+      const isUdhaar = document.getElementById("guided-udhaar").checked;
+      const errEl = document.getElementById("guided-err");
+
+      try {
+        const res = await api.createGuidedOrder({
+          customer_id: customerId,
+          items: itemId ? [{ item_id: itemId, quantity: qty }] : [],
+          payment_amount: payment,
+          is_udhaar: isUdhaar,
+          channel: "counter",
+          input_type: "text",
+        });
+        state.lastCounterResponse = res;
+        closeGuidedSheet();
+        await refreshData();
+      } catch (err) {
+        errEl.textContent = err.message || t("error_generic");
+      }
+    });
+  } catch (err) {
+    els.guidedBody.innerHTML = `<p class="muted">${escapeHtml(err.message || t("error_generic"))}</p>`;
+  }
+}
+
+function closeGuidedSheet() {
+  els.guidedBackdrop.hidden = true;
+}
+
 function llmStatusPill() {
   if (!state.health) {
     return `<span class="pill pill-info"><span aria-hidden="true">…</span><span>${t("loading")}</span></span>`;
@@ -177,58 +230,6 @@ function llmStatusPill() {
     return `<span class="pill pill-pend"><span aria-hidden="true">!</span><span>${t("key_not_set")}</span></span>`;
   }
   return `<span class="pill pill-info"><span aria-hidden="true">●</span><span>${t("model_loading")}</span></span>`;
-}
-
-function renderHomeView() {
-  const totalCollect = state.customers.reduce((acc, c) => acc + Number(c.balance || 0), 0);
-  const pendingApprovals = state.orders.filter(
-    (o) => o.status === "pending_approval" || o.status === "pending_clarification"
-  );
-  const todayMs = Date.parse(new Date().toISOString().slice(0, 10));
-  const overdueDaysList = state.customers
-    .filter((c) => c.balance > 0 && c.due_date)
-    .map((c) => Math.max(0, Math.floor((todayMs - Date.parse(c.due_date)) / 86400000)))
-    .filter((d) => d > 0);
-  const maxOverdue = overdueDaysList.length ? Math.max(...overdueDaysList) : 0;
-  const shopName = (state.settings && state.settings.shop_name) || BRAND_NAME;
-
-  return `
-    <div class="view-head">
-      <div>
-        <h2 class="view-title">${t("nav_home")}</h2>
-        <p class="muted">${escapeHtml(shopName)}</p>
-      </div>
-      ${llmStatusPill()}
-    </div>
-    <div class="cards-grid">
-      <article class="card">
-        <p class="muted">${t("to_collect")}</p>
-        <p class="kpi-value tabular-nums">${formatINR(totalCollect)}</p>
-      </article>
-      <article class="card">
-        <p class="muted">${t("pending_approvals_title")}</p>
-        <p class="kpi-value tabular-nums">${formatNum(pendingApprovals.length)}</p>
-      </article>
-      <article class="card">
-        <p class="muted">${t("today_orders")}</p>
-        <p class="kpi-value tabular-nums">${formatNum(state.orders.length)}</p>
-      </article>
-      <article class="card">
-        <p class="muted">${t("nav_inbox")}</p>
-        <p class="kpi-value tabular-nums">${formatNum(state.inbox.pending_count || 0)}</p>
-      </article>
-    </div>
-    <section class="card">
-      <div class="view-head">
-        <h3 style="margin:0;">${t("simulated_whatsapp")}</h3>
-        <span class="pill ${maxOverdue > 0 ? "pill-over" : "pill-ok"}">
-          <span aria-hidden="true">${maxOverdue > 0 ? "▲" : "✓"}</span>
-          <span>${maxOverdue > 0 ? t("overdue_days", { days: maxOverdue }) : t("got_payment")}</span>
-        </span>
-      </div>
-      <p class="muted" style="margin-top:8px;">${t("tagline")}</p>
-    </section>
-  `;
 }
 
 function renderSettingsView() {
@@ -245,7 +246,7 @@ function renderSettingsView() {
         </div>
         <div class="field-group">
           <label class="field-label" for="setting-due-days">${t("reminder_days_label")}</label>
-          <input id="setting-due-days" class="input-field tabular-nums" type="number" min="1" max="90" value="${Number(s.due_days || s.default_reschedule_days || 30)}">
+          <input id="setting-due-days" class="input-field tabular-nums" type="number" min="1" max="90" value="${Number(s.default_reschedule_days || 30)}">
         </div>
         <label class="checkbox-row">
           <input id="setting-always-speak" type="checkbox" ${s.always_speak ? "checked" : ""}>
@@ -272,12 +273,58 @@ function renderPlaceholderView(titleKey, emptyKey) {
   `;
 }
 
+function syncInputDock() {
+  if (state.route === "home") {
+    els.inputDock.hidden = false;
+    if (!counterInputBar) {
+      counterInputBar = mountInputBar(els.inputDock, {
+        onSubmit: async (text, inputType) => {
+          const res = await api.sendMessage({
+            text,
+            channel: "counter",
+            input_type: inputType,
+          });
+          state.lastCounterResponse = res;
+          await refreshData();
+        },
+      });
+    } else {
+      counterInputBar.updateLanguage();
+    }
+  } else {
+    els.inputDock.hidden = true;
+  }
+}
+
 function renderMain() {
+  if (state.route === "home") {
+    const view = renderCounterHome({
+      state,
+      llmStatusPill,
+      onSelectSample: (txt) => {
+        if (counterInputBar) counterInputBar.setDraft(txt, "text");
+      },
+      onOpenGuided: openGuidedSheet,
+      onNavigate: navigate,
+      onQuickApprove: async (orderId) => {
+        if (!orderId) return;
+        await api.approveOrder(orderId, {});
+        state.lastCounterResponse = null;
+        await refreshData();
+      },
+      onFlushQueue: async () => {
+        await api.flushQueue();
+        await refreshData();
+      },
+    });
+    els.viewRoot.innerHTML = view.html;
+    view.bind(els.viewRoot);
+    syncInputDock();
+    return;
+  }
+
   let html = "";
   switch (state.route) {
-    case "home":
-      html = renderHomeView();
-      break;
     case "inbox":
       html = renderPlaceholderView("nav_inbox", "no_inbox_messages");
       break;
@@ -300,9 +347,10 @@ function renderMain() {
       html = renderSettingsView();
       break;
     default:
-      html = renderHomeView();
+      html = "";
   }
   els.viewRoot.innerHTML = html;
+  syncInputDock();
 
   const settingsForm = document.getElementById("settings-form");
   if (settingsForm) {
@@ -323,7 +371,7 @@ function renderMain() {
 }
 
 function escapeHtml(str) {
-  return String(str)
+  return String(str ?? "")
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
@@ -338,18 +386,22 @@ function navigate(route) {
 
 async function refreshData() {
   try {
-    const [health, settings, customers, orders, inbox] = await Promise.all([
+    const [health, settings, customers, orders, inbox, queue, samples] = await Promise.all([
       api.health(),
       api.getSettings(),
       api.getCustomers(),
       api.getOrders(),
       api.getInbox(),
+      api.getQueue(),
+      api.getSamples(),
     ]);
     state.health = health;
     state.settings = settings;
     state.customers = customers || [];
     state.orders = orders || [];
     state.inbox = inbox || { pending_count: 0, orders: [], queued: [] };
+    state.queue = queue || [];
+    state.samples = samples || [];
     applyBrand();
     renderNav();
     renderMain();
@@ -394,13 +446,19 @@ function bindEvents() {
   els.sheetBackdrop.addEventListener("click", (e) => {
     if (e.target === els.sheetBackdrop) closeMoreSheet();
   });
+
+  els.guidedClose.addEventListener("click", closeGuidedSheet);
+  els.guidedBackdrop.addEventListener("click", (e) => {
+    if (e.target === els.guidedBackdrop) closeGuidedSheet();
+  });
+
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && !els.sheetBackdrop.hidden) {
+    if (e.key === "Escape") {
       closeMoreSheet();
+      closeGuidedSheet();
     }
   });
 
-  // Focus trap inside More dialog
   els.sheetBackdrop.addEventListener("keydown", (e) => {
     if (e.key !== "Tab" || els.sheetBackdrop.hidden) return;
     const focusables = Array.from(

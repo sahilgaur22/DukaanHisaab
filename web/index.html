@@ -46,6 +46,7 @@
 
     <main id="main-content" class="main-area" tabindex="-1">
       <div class="content-container" id="view-root"></div>
+      <div id="input-dock" class="input-dock"></div>
     </main>
 
     <nav id="bottom-nav" class="bottom-nav" role="tablist" aria-label="Bottom navigation"></nav>
@@ -58,6 +59,16 @@
         <button id="more-sheet-close" class="btn btn-secondary" type="button" aria-label="Close">✕</button>
       </div>
       <div id="more-sheet-list" class="sheet-list"></div>
+    </div>
+  </div>
+
+  <div id="guided-sheet-backdrop" class="sheet-backdrop" hidden>
+    <div class="sheet-dialog" role="dialog" aria-modal="true" aria-labelledby="guided-sheet-title">
+      <div class="sheet-header">
+        <h2 id="guided-sheet-title" style="margin:0;font-size:1.125rem;">Guided Entry</h2>
+        <button id="guided-sheet-close" class="btn btn-secondary" type="button" aria-label="Close">✕</button>
+      </div>
+      <div id="guided-sheet-body"></div>
     </div>
   </div>
 
