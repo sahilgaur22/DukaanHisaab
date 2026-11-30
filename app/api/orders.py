@@ -9,7 +9,21 @@ from typing import Any, Literal
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field
 
-from app.models import Customer, LedgerEntry, MessageResponse, Order, OrderItem, PriceItem, TraceStep, utc_now_iso
+from app.models import (
+    ChannelType,
+    Customer,
+    InputType,
+    LedgerEntry,
+    MessageResponse,
+    Order,
+    OrderItem,
+    PriceItem,
+    SourceType,
+    TraceStep,
+    utc_now_iso,
+)
+from app.pipeline.credit import check_customer_credit
+from app.pipeline.llm import LLMClient
 from app.pipeline.orchestrator import process_clarification_reply
 from app.pipeline.pricing import compute_totals, price_order_item
 from app.store import get_store
@@ -40,6 +54,23 @@ class PackingUpdateRequest(BaseModel):
 class ClarifyOrderRequest(BaseModel):
     answer: str = Field(min_length=1)
     input_type: Literal["voice", "text"] = "text"
+
+
+class GuidedItemInput(BaseModel):
+    item_id: str = Field(min_length=1)
+    quantity: float = Field(gt=0)
+    unit: str | None = None
+
+
+class GuidedEntryRequest(BaseModel):
+    customer_id: str | None = None
+    items: list[GuidedItemInput] = Field(default_factory=list)
+    payment_amount: float = Field(default=0.0, ge=0)
+    explicit_udhaar_amount: float = Field(default=0.0, ge=0)
+    is_udhaar: bool = False
+    channel: ChannelType = "counter"
+    input_type: InputType = "text"
+    note: str = ""
 
 
 def _build_confirmation_draft(order: Order, shop_name: str, new_balance: float | None) -> dict[str, str]:
@@ -353,6 +384,129 @@ def clarify_order(order_id: str, payload: ClarifyOrderRequest) -> MessageRespons
         )
     except KeyError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@router.get("/guided/options")
+def get_guided_options() -> dict[str, Any]:
+    """Return customers, catalog items, and LLM status for the guided-entry fallback UI."""
+    store = get_store()
+    return {
+        "customers": store.read("customers"),
+        "price_list": store.read("price_list"),
+        "llm_status": LLMClient().status(),
+    }
+
+
+@router.post("/orders/guided", response_model=MessageResponse, status_code=201)
+def create_guided_order(payload: GuidedEntryRequest) -> MessageResponse:
+    """Create a pending_approval order directly from picked customer/items/amounts when LLM is unavailable."""
+    if not payload.items and payload.payment_amount <= 0 and payload.explicit_udhaar_amount <= 0:
+        raise HTTPException(
+            status_code=400,
+            detail="Add at least one item, payment amount, or udhaar amount",
+        )
+
+    store = get_store()
+    customers_rows = store.read("customers")
+    price_rows = store.read("price_list")
+    price_map = {p["id"]: PriceItem(**p) for p in price_rows}
+
+    customer: Customer | None = None
+    if payload.customer_id:
+        match = next((c for c in customers_rows if c["id"] == payload.customer_id), None)
+        if match is None:
+            raise HTTPException(status_code=404, detail="Customer not found")
+        customer = Customer(**match)
+
+    order_items: list[OrderItem] = []
+    for entry in payload.items:
+        cat_item = price_map.get(entry.item_id)
+        if cat_item is None:
+            raise HTTPException(status_code=404, detail=f"Catalog item not found: {entry.item_id}")
+        order_items.append(
+            price_order_item(
+                matched_item=cat_item,
+                raw_name=cat_item.name,
+                quantity=entry.quantity,
+                unit=entry.unit,
+                confidence=1.0,
+            )
+        )
+
+    totals = compute_totals(
+        items=order_items,
+        payment_amount=payload.payment_amount,
+        explicit_udhaar_amount=payload.explicit_udhaar_amount,
+        is_udhaar=payload.is_udhaar,
+    )
+
+    requires_customer = (
+        payload.is_udhaar
+        or totals.udhaar_added > 0
+        or (not order_items and totals.payment_received > 0)
+    )
+    if requires_customer and customer is None:
+        raise HTTPException(
+            status_code=400,
+            detail="Please select a customer for udhaar or payment entries",
+        )
+
+    credit = check_customer_credit(customer, new_udhaar=totals.udhaar_added)
+    source: SourceType = f"{payload.channel}_{payload.input_type}"  # type: ignore[assignment]
+    raw_summary = payload.note.strip() or (
+        ", ".join(f"{i.quantity:g} {i.unit} {i.name}" for i in order_items)
+        or f"Payment Rs {totals.payment_received:.0f} / Udhaar Rs {totals.udhaar_added:.0f}"
+    )
+
+    now_iso = utc_now_iso()
+    trace = [
+        TraceStep(
+            step="guided_entry",
+            status="ok",
+            detail=f"Manual guided entry created (items={len(order_items)}, subtotal=Rs {totals.subtotal:.0f})",
+            timestamp=now_iso,
+        ),
+        TraceStep(
+            step="credit_check",
+            status="warning" if credit.warning else "ok",
+            detail=credit.warning or "Within credit limit and not overdue",
+            timestamp=now_iso,
+        ),
+    ]
+
+    order = Order(
+        id=f"ord_{uuid.uuid4().hex[:8]}",
+        customer_id=customer.id if customer else None,
+        customer_name=customer.name if customer else "Walk-in Customer",
+        items=order_items,
+        subtotal=totals.subtotal,
+        payment_received=totals.payment_received,
+        udhaar_added=totals.udhaar_added,
+        is_udhaar=payload.is_udhaar or totals.udhaar_added > 0,
+        status="pending_approval",
+        source=source,
+        raw_text=raw_summary,
+        normalized_text=raw_summary,
+        is_overdue=credit.is_overdue,
+        overdue_warning=credit.warning,
+        trace=trace,
+    )
+
+    store.update("orders", lambda rows: [order.model_dump(), *rows])
+
+    settings_data = store.read("settings")
+    should_speak = (payload.input_type == "voice") or bool(settings_data.get("always_speak", False))
+    who = order.customer_name or "Walk-in Customer"
+
+    return MessageResponse(
+        order=order,
+        reply_en=f"Guided entry ready for {who}: total Rs {order.subtotal:.0f}. Please approve.",
+        reply_hi=f"{who} ki guided entry taiyar hai: kul Rs {order.subtotal:.0f}. Kripya approve karein.",
+        should_speak=should_speak,
+        needs_clarification=False,
+        llm_status=LLMClient().status()["status"],
+        trace=trace,
+    )
 
 
 @router.get("/ledger", response_model=list[LedgerEntry])
