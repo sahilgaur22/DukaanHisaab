@@ -1,4 +1,5 @@
 import { formatINR, formatNum, getLang, t } from "../i18n.js";
+import { renderClarifySection } from "./clarify_card.js";
 
 const APPROVE_PHRASES = new Set([
   "haan",
@@ -136,6 +137,7 @@ export function renderOrderCard(order, { showActions = true, showApprovalHint = 
         </div>
         ${paymentSummary}
       </div>
+      ${renderClarifySection(order)}
       ${actionsHtml}
     </article>
   `;

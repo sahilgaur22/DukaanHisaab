@@ -1,4 +1,5 @@
 import { formatNum, t } from "../i18n.js";
+import { bindClarifySections } from "./clarify_card.js";
 import {
   escapeHtml,
   renderApprovalConfirmationBanner,
@@ -12,6 +13,7 @@ export function renderApprovalsView({
   onApprove,
   onEdit,
   onReject,
+  onClarify,
   onFlushQueue,
   onCopyDraft,
 }) {
@@ -69,6 +71,7 @@ export function renderApprovalsView({
       root.querySelectorAll("[data-copy-draft]").forEach((btn) => {
         btn.addEventListener("click", () => onCopyDraft(btn.getAttribute("data-copy-draft"), btn));
       });
+      bindClarifySections(root, onClarify);
     },
   };
 }

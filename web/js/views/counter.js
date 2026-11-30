@@ -1,5 +1,6 @@
 import { BRAND_NAME } from "../brand.js";
 import { formatINR, formatNum, getLang, t } from "../i18n.js";
+import { bindClarifySections } from "./clarify_card.js";
 import {
   escapeHtml,
   renderApprovalConfirmationBanner,
@@ -14,6 +15,7 @@ export function renderCounterHome({
   onApproveOrder,
   onEditOrder,
   onRejectOrder,
+  onClarifyOrder,
   onCopyDraft,
   onFlushQueue,
 }) {
@@ -142,6 +144,7 @@ export function renderCounterHome({
       root.querySelectorAll("[data-copy-draft]").forEach((btn) => {
         btn.addEventListener("click", () => onCopyDraft(btn.getAttribute("data-copy-draft"), btn));
       });
+      bindClarifySections(root, onClarifyOrder);
     },
   };
 }

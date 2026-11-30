@@ -306,6 +306,14 @@ async function handleApproveOrder(orderId, payload = {}) {
   await refreshData();
 }
 
+async function handleClarifyOrder(orderId, answer, inputType = "text") {
+  const res = await api.clarifyOrder(orderId, answer, inputType);
+  if (state.lastCounterResponse && state.lastCounterResponse.order && state.lastCounterResponse.order.id === orderId) {
+    state.lastCounterResponse = res;
+  }
+  await refreshData();
+}
+
 async function handleCopyDraft(text, btn) {
   try {
     if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -429,6 +437,7 @@ function renderMain() {
       onApproveOrder: (id) => handleApproveOrder(id, {}),
       onEditOrder: openEditOrderSheet,
       onRejectOrder: openConfirmRejectSheet,
+      onClarifyOrder: handleClarifyOrder,
       onCopyDraft: handleCopyDraft,
       onFlushQueue: async () => {
         await api.flushQueue();
@@ -447,6 +456,7 @@ function renderMain() {
       onApprove: (id) => handleApproveOrder(id, {}),
       onEdit: openEditOrderSheet,
       onReject: openConfirmRejectSheet,
+      onClarify: handleClarifyOrder,
       onFlushQueue: async () => {
         await api.flushQueue();
         await refreshData();
@@ -466,6 +476,7 @@ function renderMain() {
       onApprove: (id) => handleApproveOrder(id, {}),
       onEdit: openEditOrderSheet,
       onReject: openConfirmRejectSheet,
+      onClarify: handleClarifyOrder,
       onCopyDraft: handleCopyDraft,
       onFlushQueue: async () => {
         await api.flushQueue();

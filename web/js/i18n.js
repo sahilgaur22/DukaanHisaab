@@ -119,6 +119,15 @@ export const STRINGS = {
   source_counter_text: { en: "Counter Text", hi: "काउंटर टाइप" },
   source_customer_voice: { en: "WhatsApp Voice (Sim)", hi: "व्हाट्सऐप वॉइस (सिम)" },
   source_customer_text: { en: "WhatsApp Text (Sim)", hi: "व्हाट्सऐप टेक्स्ट (सिम)" },
+  clarify_step: { en: "Question {n} of 2", hi: "सवाल {n} / 2" },
+  clarify_placeholder: {
+    en: "Tap an option, or speak / type your answer…",
+    hi: "विकल्प चुनें, या जवाब बोलें या लिखें…",
+  },
+  clarify_handed_owner: {
+    en: "Handed to owner after 2 questions.",
+    hi: "2 सवालों के बाद मालिक के पास भेजा गया।",
+  },
 };
 
 const STORAGE_KEY = "dukaan_lang";

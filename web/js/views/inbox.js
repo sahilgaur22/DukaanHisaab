@@ -1,4 +1,5 @@
 import { formatNum, t } from "../i18n.js";
+import { bindClarifySections } from "./clarify_card.js";
 import { escapeHtml, renderOrderCard } from "./order_card.js";
 
 export function renderInboxView({
@@ -6,6 +7,7 @@ export function renderInboxView({
   onApprove,
   onEdit,
   onReject,
+  onClarify,
   onFlushQueue,
 }) {
   const orders = inbox.orders || [];
@@ -59,6 +61,7 @@ export function renderInboxView({
       root.querySelectorAll("[data-order-reject]").forEach((btn) => {
         btn.addEventListener("click", () => onReject(btn.getAttribute("data-order-reject")));
       });
+      bindClarifySections(root, onClarify);
     },
   };
 }

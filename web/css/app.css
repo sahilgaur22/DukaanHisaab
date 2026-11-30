@@ -593,3 +593,37 @@
   gap: 10px;
 }
 
+.clarify-box {
+  margin-top: 12px;
+  padding: 14px;
+  border-radius: var(--radius-input);
+  background: var(--info-bg);
+  border: 1px solid var(--divider);
+  display: grid;
+  gap: 10px;
+}
+
+.quick-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.quick-chip {
+  min-height: var(--target);
+  padding: 8px 16px;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid var(--control-border);
+  background: var(--card);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.quick-chip:hover {
+  background: var(--canvas);
+}
+
