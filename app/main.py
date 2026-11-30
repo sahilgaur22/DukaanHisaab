@@ -96,6 +96,13 @@ def create_app() -> FastAPI:
             raise HTTPException(status_code=404, detail="Main screen not found")
         return FileResponse(index_file)
 
+    @app.get("/preview")
+    def style_preview() -> FileResponse:
+        preview_file = get_settings().web_dir / "preview.html"
+        if not preview_file.is_file():
+            raise HTTPException(status_code=404, detail="Style preview not found")
+        return FileResponse(preview_file)
+
     return app
 
 
