@@ -228,7 +228,12 @@ def process_message(
         credit.warning or "Within credit limit and not overdue",
     )
 
-    requires_customer = ext.is_udhaar or totals.payment_received > 0 or totals.udhaar_added > 0 or req.channel == "customer"
+    requires_customer = (
+        ext.is_udhaar
+        or totals.udhaar_added > 0
+        or (not order_items and totals.payment_received > 0)
+        or req.channel == "customer"
+    )
     clarifications = build_clarifications(
         matched_customer=matched_customer,
         customer_candidates=cust_candidates,

@@ -236,8 +236,8 @@ def apply_clarification_answer(
     # Rebuild remaining unresolved clarifications
     requires_customer = (
         order.is_udhaar
-        or order.payment_received > 0
         or order.udhaar_added > 0
+        or (not order.items and order.payment_received > 0)
         or order.source.startswith("customer_")
     )
     next_questions = build_clarifications(
