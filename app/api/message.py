@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 
 from app.models import MessageRequest, MessageResponse
 from app.pipeline.orchestrator import flush_message_queue, process_message
@@ -16,7 +16,10 @@ router = APIRouter(prefix="/api", tags=["message", "queue"])
 @router.post("/message", response_model=MessageResponse)
 def submit_message(payload: MessageRequest) -> MessageResponse:
     """Process a spoken or typed message from counter or customer chat."""
-    return process_message(payload)
+    try:
+        return process_message(payload)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
 @router.get("/queue")

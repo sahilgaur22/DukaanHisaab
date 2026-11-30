@@ -9,7 +9,8 @@ from typing import Any, Literal
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field
 
-from app.models import Customer, LedgerEntry, Order, OrderItem, PriceItem, TraceStep, utc_now_iso
+from app.models import Customer, LedgerEntry, MessageResponse, Order, OrderItem, PriceItem, TraceStep, utc_now_iso
+from app.pipeline.orchestrator import process_clarification_reply
 from app.pipeline.pricing import compute_totals, price_order_item
 from app.store import get_store
 
@@ -34,6 +35,11 @@ class ApproveOrderRequest(BaseModel):
 
 class PackingUpdateRequest(BaseModel):
     status: Literal["approved", "packing", "done"]
+
+
+class ClarifyOrderRequest(BaseModel):
+    answer: str = Field(min_length=1)
+    input_type: Literal["voice", "text"] = "text"
 
 
 def _build_confirmation_draft(order: Order, shop_name: str, new_balance: float | None) -> dict[str, str]:
@@ -332,6 +338,21 @@ def update_packing_status(order_id: str, payload: PackingUpdateRequest) -> Order
     if not updated:
         raise HTTPException(status_code=404, detail="Order not found")
     return updated[0]
+
+
+@router.post("/orders/{order_id}/clarify", response_model=MessageResponse)
+def clarify_order(order_id: str, payload: ClarifyOrderRequest) -> MessageResponse:
+    """Resolve a pending clarification on an order via tap, voice, or typed reply."""
+    settings_data = get_store().read("settings")
+    should_speak = (payload.input_type == "voice") or bool(settings_data.get("always_speak", False))
+    try:
+        return process_clarification_reply(
+            order_id=order_id,
+            answer=payload.answer,
+            should_speak=should_speak,
+        )
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
 @router.get("/ledger", response_model=list[LedgerEntry])

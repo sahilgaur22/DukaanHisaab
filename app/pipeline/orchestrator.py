@@ -6,8 +6,6 @@ import uuid
 from typing import Any
 
 from app.models import (
-    ClarificationOption,
-    ClarificationQuestion,
     Customer,
     MessageRequest,
     MessageResponse,
@@ -18,6 +16,7 @@ from app.models import (
     SourceType,
     utc_now_iso,
 )
+from app.pipeline.clarify import apply_clarification_answer, build_clarifications
 from app.pipeline.credit import check_customer_credit
 from app.pipeline.extract import extract_order_intent
 from app.pipeline.llm import LLMClient
@@ -48,69 +47,59 @@ def _enqueue_message(store: JsonStore, req: MessageRequest, error: str | None) -
     return item
 
 
-def _build_initial_clarifications(
-    *,
-    matched_customer: Customer | None,
-    customer_candidates: list[Customer],
-    customer_ambiguous: bool,
-    order_items: list[OrderItem],
-    item_candidates_map: dict[int, list[PriceItem]],
-    requires_customer: bool,
-) -> list[ClarificationQuestion]:
-    questions: list[ClarificationQuestion] = []
-    if customer_ambiguous and customer_candidates:
-        options = [
-            ClarificationOption(
-                id=c.id,
-                label=f"{c.name} ({c.locality})" if c.locality else c.name,
-                value=c.id,
-            )
-            for c in customer_candidates
-        ]
-        questions.append(
-            ClarificationQuestion(
-                id=f"clr_{uuid.uuid4().hex[:6]}",
-                field="customer",
-                prompt_en="Multiple matching customers found. Which customer is this?",
-                prompt_hi="Ek se zyada grahak mile. Kaun se grahak hain?",
-                options=options,
-            )
+def _reply_for_order(order: Order) -> tuple[str, str]:
+    if order.clarifications:
+        first_q = order.clarifications[0]
+        return first_q.prompt_en, first_q.prompt_hi
+    if any(step.status == "handed_to_owner" for step in order.trace):
+        return (
+            "Handed to shop owner for manual review and approval.",
+            "Max 2 sawal poore ho gaye; ab dukandaar ke paas approval ke liye bhej diya gaya hai.",
         )
-    elif requires_customer and matched_customer is None:
-        questions.append(
-            ClarificationQuestion(
-                id=f"clr_{uuid.uuid4().hex[:6]}",
-                field="customer",
-                prompt_en="Which customer is this order or payment for?",
-                prompt_hi="Yeh order ya hisaab kis grahak ka hai?",
-                options=[
-                    ClarificationOption(id=c.id, label=c.name, value=c.id)
-                    for c in customer_candidates
-                ],
-            )
-        )
+    who = order.customer_name or "Walk-in customer"
+    return (
+        f"Draft ready for {who}: total Rs {order.subtotal:.0f}, "
+        f"paid Rs {order.payment_received:.0f}, udhaar Rs {order.udhaar_added:.0f}. Please approve.",
+        f"{who} ka draft taiyar hai: kul Rs {order.subtotal:.0f}, "
+        f"jama Rs {order.payment_received:.0f}, udhaar Rs {order.udhaar_added:.0f}. Kripya approve karein.",
+    )
 
-    for idx, item in enumerate(order_items):
-        if not item.matched:
-            cands = item_candidates_map.get(idx, [])
-            questions.append(
-                ClarificationQuestion(
-                    id=f"clr_{uuid.uuid4().hex[:6]}",
-                    field="item",
-                    prompt_en=f"Could not match '{item.raw_name}'. Please pick the catalog item.",
-                    prompt_hi=f"'{item.raw_name}' list mein nahi mila. Sahi item chunein.",
-                    options=[
-                        ClarificationOption(
-                            id=p.id,
-                            label=f"{p.name} (Rs {p.price_per_unit}/{p.unit})",
-                            value=p.id,
-                        )
-                        for p in cands
-                    ],
-                    target_index=idx,
-                )
-            )
-    return questions[:2]
+
+def process_clarification_reply(
+    *,
+    order_id: str,
+    answer: str,
+    should_speak: bool,
+    store: JsonStore | None = None,
+) -> MessageResponse:
+    """Resolve a pending clarification on an order (max 2 questions, then hand to owner)."""
+    active_store = store or get_store()
+    orders = active_store.read("orders")
+    raw = next((r for r in orders if r["id"] == order_id), None)
+    if raw is None:
+        raise KeyError(f"Order not found: {order_id}")
+
+    order = Order(**raw)
+    customers = [Customer(**c) for c in active_store.read("customers")]
+    price_list = [PriceItem(**p) for p in active_store.read("price_list")]
+
+    updated = apply_clarification_answer(order, answer, customers, price_list)
+    active_store.update(
+        "orders",
+        lambda rows: [updated.model_dump() if r["id"] == updated.id else r for r in rows],
+    )
+    reply_en, reply_hi = _reply_for_order(updated)
+    return MessageResponse(
+        order=updated,
+        reply_en=reply_en,
+        reply_hi=reply_hi,
+        should_speak=should_speak,
+        needs_clarification=bool(updated.clarifications),
+        clarifications=updated.clarifications,
+        queued=False,
+        llm_status="ready",
+        trace=updated.trace,
+    )
 
 
 def process_message(
@@ -127,6 +116,14 @@ def process_message(
 
     settings_data = active_store.read("settings")
     should_speak = (req.input_type == "voice") or bool(settings_data.get("always_speak", False))
+
+    if req.order_id:
+        return process_clarification_reply(
+            order_id=req.order_id,
+            answer=req.text,
+            should_speak=should_speak,
+            store=active_store,
+        )
     source = _make_source(req.channel, req.input_type)
     normalized = normalize_text(req.text)
 
@@ -232,7 +229,7 @@ def process_message(
     )
 
     requires_customer = ext.is_udhaar or totals.payment_received > 0 or totals.udhaar_added > 0 or req.channel == "customer"
-    clarifications = _build_initial_clarifications(
+    clarifications = build_clarifications(
         matched_customer=matched_customer,
         customer_candidates=cust_candidates,
         customer_ambiguous=cust_ambiguous,
@@ -264,20 +261,7 @@ def process_message(
 
     active_store.update("orders", lambda rows: [order.model_dump(), *rows])
 
-    if clarifications:
-        first_q = clarifications[0]
-        reply_en = first_q.prompt_en
-        reply_hi = first_q.prompt_hi
-    else:
-        who = order.customer_name or "Walk-in customer"
-        reply_en = (
-            f"Draft ready for {who}: total Rs {order.subtotal:.0f}, "
-            f"paid Rs {order.payment_received:.0f}, udhaar Rs {order.udhaar_added:.0f}. Please approve."
-        )
-        reply_hi = (
-            f"{who} ka draft taiyar hai: kul Rs {order.subtotal:.0f}, "
-            f"jama Rs {order.payment_received:.0f}, udhaar Rs {order.udhaar_added:.0f}. Kripya approve karein."
-        )
+    reply_en, reply_hi = _reply_for_order(order)
 
     return MessageResponse(
         order=order,
