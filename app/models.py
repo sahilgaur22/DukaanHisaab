@@ -176,8 +176,25 @@ class MessageResponse(BaseModel):
     should_speak: bool = False
     needs_clarification: bool = False
     clarifications: list[ClarificationQuestion] = Field(default_factory=list)
+    queued: bool = False
+    queue_id: str | None = None
     llm_status: str = "ready"
     trace: list[TraceStep] = Field(default_factory=list)
+
+
+class QueuedMessage(BaseModel):
+    id: str
+    text: str
+    channel: ChannelType = "counter"
+    input_type: InputType = "text"
+    customer_id: str | None = None
+    source: SourceType
+    status: Literal["queued", "processing", "processed", "failed"] = "queued"
+    attempts: int = Field(default=0, ge=0)
+    last_error: str | None = None
+    order_id: str | None = None
+    created_at: str = Field(default_factory=utc_now_iso)
+    processed_at: str | None = None
 
 
 class LedgerEntry(BaseModel):

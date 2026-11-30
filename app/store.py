@@ -30,6 +30,7 @@ DEFAULT_COLLECTIONS: dict[str, Any] = {
     "ledger": [],
     "reminders": [],
     "notifications": [],
+    "message_queue": [],
     "samples": [],
     "settings": {
         "shop_name": "Apni Kirana Dukaan",

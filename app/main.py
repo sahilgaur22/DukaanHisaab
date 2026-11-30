@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException
@@ -9,15 +10,45 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.api.customers import router as customers_router
+from app.api.message import router as message_router
 from app.config import get_settings
 from app.pipeline.llm import LLMClient
+from app.pipeline.orchestrator import flush_message_queue
 from app.store import get_store
+
+
+async def _queue_worker_loop(stop_event: asyncio.Event) -> None:
+    """Periodically drain queued messages once an LLM becomes reachable."""
+    while not stop_event.is_set():
+        try:
+            await asyncio.wait_for(stop_event.wait(), timeout=15.0)
+            break
+        except asyncio.TimeoutError:
+            pass
+        try:
+            store = get_store()
+            queued = store.read("message_queue")
+            if any(row.get("status") == "queued" for row in queued):
+                if LLMClient().status()["status"] == "ready":
+                    await asyncio.to_thread(flush_message_queue, store=store)
+        except Exception:
+            pass
 
 
 @asynccontextmanager
 async def _lifespan(_app: FastAPI):
     get_store().ensure_initialized()
-    yield
+    stop_event = asyncio.Event()
+    worker = asyncio.create_task(_queue_worker_loop(stop_event))
+    try:
+        yield
+    finally:
+        stop_event.set()
+        worker.cancel()
+        try:
+            await worker
+        except asyncio.CancelledError:
+            pass
 
 
 def create_app() -> FastAPI:
@@ -34,6 +65,7 @@ def create_app() -> FastAPI:
         app.mount("/static", StaticFiles(directory=str(settings.web_dir)), name="static")
 
     app.include_router(customers_router)
+    app.include_router(message_router)
 
     @app.get("/health")
     def health() -> dict[str, object]:
