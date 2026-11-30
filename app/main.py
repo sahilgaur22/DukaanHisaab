@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+from contextlib import asynccontextmanager
+
 import httpx
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.config import Settings, get_settings
+from app.store import get_store
 
 
 def _quick_model_status(settings: Settings) -> str:
@@ -31,6 +34,12 @@ def _quick_model_status(settings: Settings) -> str:
     return "unknown"
 
 
+@asynccontextmanager
+async def _lifespan(_app: FastAPI):
+    get_store().ensure_initialized()
+    yield
+
+
 def create_app() -> FastAPI:
     """Create and configure the FastAPI application."""
     settings = get_settings()
@@ -38,6 +47,7 @@ def create_app() -> FastAPI:
         title="DukaanHisaab",
         description="Voice-first, type-friendly order and udhaar ledger assistant for kirana shops.",
         version="0.1.0",
+        lifespan=_lifespan,
     )
 
     if settings.web_dir.is_dir():
