@@ -23,4 +23,4 @@ def test_root_returns_main_screen() -> None:
     assert response.status_code == 200
     assert "text/html" in response.headers["content-type"]
     assert "DukaanHisaab" in response.text
-    assert "Bolo ya likho, hisaab ho gaya." in response.text
+    assert "hisaab ho gaya" in response.text

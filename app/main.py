@@ -13,6 +13,7 @@ from app.api.customers import router as customers_router
 from app.api.inbox import router as inbox_router
 from app.api.message import router as message_router
 from app.api.orders import router as orders_router
+from app.api.settings import router as settings_router
 from app.api.voice import router as voice_router
 from app.config import get_settings
 from app.pipeline.llm import LLMClient
@@ -73,6 +74,7 @@ def create_app() -> FastAPI:
     app.include_router(orders_router)
     app.include_router(inbox_router)
     app.include_router(voice_router)
+    app.include_router(settings_router)
 
     @app.get("/health")
     def health() -> dict[str, object]:
@@ -102,6 +104,20 @@ def create_app() -> FastAPI:
         if not preview_file.is_file():
             raise HTTPException(status_code=404, detail="Style preview not found")
         return FileResponse(preview_file)
+
+    @app.get("/favicon.ico")
+    def favicon() -> FileResponse:
+        icon_file = get_settings().web_dir / "assets" / "icons" / "favicon.ico"
+        if not icon_file.is_file():
+            raise HTTPException(status_code=404, detail="Favicon not found")
+        return FileResponse(icon_file)
+
+    @app.get("/manifest.webmanifest")
+    def manifest() -> FileResponse:
+        manifest_file = get_settings().web_dir / "manifest.webmanifest"
+        if not manifest_file.is_file():
+            raise HTTPException(status_code=404, detail="Manifest not found")
+        return FileResponse(manifest_file, media_type="application/manifest+json")
 
     return app
 

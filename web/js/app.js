@@ -1,0 +1,431 @@
+import { api } from "./api.js";
+import { BRAND_NAME, LOGO_SRC } from "./brand.js";
+import { formatINR, formatNum, getLang, setLang, t, toggleLang } from "./i18n.js";
+import { iconSvg, NAV_ITEMS } from "./nav.js";
+
+const state = {
+  route: "home",
+  health: null,
+  settings: null,
+  customers: [],
+  orders: [],
+  inbox: { pending_count: 0, orders: [], queued: [] },
+  queue: [],
+  lastMoreTrigger: null,
+};
+
+const els = {
+  mobileBrandName: document.getElementById("mobile-brand-name"),
+  mobileTagline: document.getElementById("mobile-tagline"),
+  mobileLogo: document.getElementById("mobile-logo"),
+  sideBrandName: document.getElementById("side-brand-name"),
+  sideTagline: document.getElementById("side-tagline"),
+  sideLogo: document.getElementById("side-logo"),
+  skipLink: document.getElementById("skip-link"),
+  mobileLangBtn: document.getElementById("mobile-lang-toggle"),
+  sideLangBtn: document.getElementById("side-lang-toggle"),
+  sideList: document.getElementById("side-nav-list"),
+  sideBottom: document.getElementById("side-nav-bottom"),
+  bottomNav: document.getElementById("bottom-nav"),
+  viewRoot: document.getElementById("view-root"),
+  sheetBackdrop: document.getElementById("more-sheet-backdrop"),
+  sheetTitle: document.getElementById("more-sheet-title"),
+  sheetList: document.getElementById("more-sheet-list"),
+  sheetClose: document.getElementById("more-sheet-close"),
+};
+
+function applyBrand() {
+  document.title = BRAND_NAME;
+  for (const el of [els.mobileBrandName, els.sideBrandName]) {
+    if (el) el.textContent = BRAND_NAME;
+  }
+  for (const el of [els.mobileTagline, els.sideTagline]) {
+    if (el) el.textContent = t("tagline");
+  }
+  for (const img of [els.mobileLogo, els.sideLogo]) {
+    if (img && LOGO_SRC) {
+      img.src = LOGO_SRC;
+      img.alt = `${BRAND_NAME} logo`;
+      img.hidden = false;
+    }
+  }
+  if (els.skipLink) {
+    els.skipLink.textContent = t("skip_to_content");
+  }
+}
+
+function getBadgeCount(item) {
+  if (item.id === "inbox") return state.inbox.pending_count || 0;
+  if (item.id === "approvals") {
+    return state.orders.filter(
+      (o) => o.status === "pending_approval" || o.status === "pending_clarification"
+    ).length;
+  }
+  return 0;
+}
+
+function renderLangButtons() {
+  const lang = getLang();
+  const text = lang === "en" ? "EN | हिं" : "हिं | EN";
+  for (const btn of [els.mobileLangBtn, els.sideLangBtn]) {
+    if (!btn) continue;
+    btn.textContent = text;
+    btn.setAttribute("aria-pressed", String(lang === "hi"));
+    btn.setAttribute("aria-label", t("toggle_lang_label"));
+  }
+}
+
+function renderNav() {
+  // Desktop / Tablet sidebar & rail
+  els.sideList.innerHTML = "";
+  els.sideBottom.innerHTML = "";
+
+  for (const item of NAV_ITEMS) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "side-item";
+    btn.setAttribute("role", "tab");
+    btn.setAttribute("aria-selected", String(state.route === item.id));
+    btn.setAttribute("aria-label", t(item.labelKey));
+    btn.setAttribute("title", t(item.labelKey));
+    const count = getBadgeCount(item);
+    const badgeHtml = count > 0 ? `<span class="nav-badge tabular-nums">${formatNum(count)}</span>` : "";
+    btn.innerHTML = `${iconSvg(item.icon)}<span class="nav-label">${t(item.labelKey)}</span>${badgeHtml}`;
+    btn.addEventListener("click", () => navigate(item.id));
+    if (item.bottomGroup) {
+      els.sideBottom.appendChild(btn);
+    } else {
+      els.sideList.appendChild(btn);
+    }
+  }
+
+  // Mobile bottom tabs (5 max: 4 primary + More)
+  els.bottomNav.innerHTML = "";
+  const primary = NAV_ITEMS.filter((i) => i.mobilePrimary);
+  const moreSelected = !primary.some((i) => i.id === state.route);
+
+  for (const item of primary) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "bottom-tab";
+    btn.setAttribute("role", "tab");
+    btn.setAttribute("aria-selected", String(state.route === item.id));
+    btn.setAttribute("aria-label", t(item.labelKey));
+    const count = getBadgeCount(item);
+    const badgeHtml = count > 0 ? `<span class="nav-badge tabular-nums">${formatNum(count)}</span>` : "";
+    btn.innerHTML = `<span class="nav-icon-wrap">${iconSvg(item.icon)}${badgeHtml}</span><span class="nav-label">${t(item.labelKey)}</span>`;
+    btn.addEventListener("click", () => navigate(item.id));
+    els.bottomNav.appendChild(btn);
+  }
+
+  const moreBtn = document.createElement("button");
+  moreBtn.type = "button";
+  moreBtn.className = "bottom-tab";
+  moreBtn.setAttribute("role", "tab");
+  moreBtn.setAttribute("aria-selected", String(moreSelected));
+  moreBtn.setAttribute("aria-haspopup", "dialog");
+  moreBtn.setAttribute("aria-label", t("nav_more"));
+  moreBtn.innerHTML = `<span class="nav-icon-wrap">${iconSvg("more")}</span><span class="nav-label">${t("nav_more")}</span>`;
+  moreBtn.addEventListener("click", () => openMoreSheet(moreBtn));
+  els.bottomNav.appendChild(moreBtn);
+}
+
+function openMoreSheet(trigger) {
+  state.lastMoreTrigger = trigger;
+  els.sheetTitle.textContent = t("nav_more");
+  els.sheetClose.setAttribute("aria-label", t("close"));
+  els.sheetList.innerHTML = "";
+
+  const secondary = NAV_ITEMS.filter((i) => !i.mobilePrimary);
+  for (const item of secondary) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "sheet-item";
+    if (state.route === item.id) btn.setAttribute("aria-current", "page");
+    const count = getBadgeCount(item);
+    const countHtml = count > 0 ? `<span class="pill pill-pend tabular-nums">${formatNum(count)}</span>` : "";
+    btn.innerHTML = `<span style="display:flex;align-items:center;gap:10px;">${iconSvg(item.icon)}<span>${t(item.labelKey)}</span></span>${countHtml}`;
+    btn.addEventListener("click", () => {
+      closeMoreSheet();
+      navigate(item.id);
+    });
+    els.sheetList.appendChild(btn);
+  }
+
+  els.sheetBackdrop.hidden = false;
+  const firstBtn = els.sheetList.querySelector("button");
+  if (firstBtn) firstBtn.focus();
+}
+
+function closeMoreSheet() {
+  if (els.sheetBackdrop.hidden) return;
+  els.sheetBackdrop.hidden = true;
+  if (state.lastMoreTrigger && typeof state.lastMoreTrigger.focus === "function") {
+    state.lastMoreTrigger.focus();
+  }
+}
+
+function llmStatusPill() {
+  if (!state.health) {
+    return `<span class="pill pill-info"><span aria-hidden="true">…</span><span>${t("loading")}</span></span>`;
+  }
+  const st = state.health.model_status;
+  if (st === "ready") {
+    return `<span class="pill pill-ok"><span aria-hidden="true">✓</span><span>${t("model_ready")} (${state.health.llm_provider})</span></span>`;
+  }
+  if (st === "key not set") {
+    return `<span class="pill pill-pend"><span aria-hidden="true">!</span><span>${t("key_not_set")}</span></span>`;
+  }
+  return `<span class="pill pill-info"><span aria-hidden="true">●</span><span>${t("model_loading")}</span></span>`;
+}
+
+function renderHomeView() {
+  const totalCollect = state.customers.reduce((acc, c) => acc + Number(c.balance || 0), 0);
+  const pendingApprovals = state.orders.filter(
+    (o) => o.status === "pending_approval" || o.status === "pending_clarification"
+  );
+  const todayMs = Date.parse(new Date().toISOString().slice(0, 10));
+  const overdueDaysList = state.customers
+    .filter((c) => c.balance > 0 && c.due_date)
+    .map((c) => Math.max(0, Math.floor((todayMs - Date.parse(c.due_date)) / 86400000)))
+    .filter((d) => d > 0);
+  const maxOverdue = overdueDaysList.length ? Math.max(...overdueDaysList) : 0;
+  const shopName = (state.settings && state.settings.shop_name) || BRAND_NAME;
+
+  return `
+    <div class="view-head">
+      <div>
+        <h2 class="view-title">${t("nav_home")}</h2>
+        <p class="muted">${escapeHtml(shopName)}</p>
+      </div>
+      ${llmStatusPill()}
+    </div>
+    <div class="cards-grid">
+      <article class="card">
+        <p class="muted">${t("to_collect")}</p>
+        <p class="kpi-value tabular-nums">${formatINR(totalCollect)}</p>
+      </article>
+      <article class="card">
+        <p class="muted">${t("pending_approvals_title")}</p>
+        <p class="kpi-value tabular-nums">${formatNum(pendingApprovals.length)}</p>
+      </article>
+      <article class="card">
+        <p class="muted">${t("today_orders")}</p>
+        <p class="kpi-value tabular-nums">${formatNum(state.orders.length)}</p>
+      </article>
+      <article class="card">
+        <p class="muted">${t("nav_inbox")}</p>
+        <p class="kpi-value tabular-nums">${formatNum(state.inbox.pending_count || 0)}</p>
+      </article>
+    </div>
+    <section class="card">
+      <div class="view-head">
+        <h3 style="margin:0;">${t("simulated_whatsapp")}</h3>
+        <span class="pill ${maxOverdue > 0 ? "pill-over" : "pill-ok"}">
+          <span aria-hidden="true">${maxOverdue > 0 ? "▲" : "✓"}</span>
+          <span>${maxOverdue > 0 ? t("overdue_days", { days: maxOverdue }) : t("got_payment")}</span>
+        </span>
+      </div>
+      <p class="muted" style="margin-top:8px;">${t("tagline")}</p>
+    </section>
+  `;
+}
+
+function renderSettingsView() {
+  const s = state.settings || {};
+  return `
+    <div class="view-head">
+      <h2 class="view-title">${t("nav_settings")}</h2>
+    </div>
+    <section class="card">
+      <form id="settings-form" class="form-stack">
+        <div class="field-group">
+          <label class="field-label" for="setting-shop-name">${t("shop_name_label")}</label>
+          <input id="setting-shop-name" class="input-field" type="text" value="${escapeHtml(s.shop_name || BRAND_NAME)}" required>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="setting-due-days">${t("reminder_days_label")}</label>
+          <input id="setting-due-days" class="input-field tabular-nums" type="number" min="1" max="90" value="${Number(s.due_days || s.default_reschedule_days || 30)}">
+        </div>
+        <label class="checkbox-row">
+          <input id="setting-always-speak" type="checkbox" ${s.always_speak ? "checked" : ""}>
+          <span>${t("always_speak_label")}</span>
+        </label>
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+          <button class="btn btn-primary" type="submit">${t("save")}</button>
+          <span id="settings-save-msg" class="muted" role="status" aria-live="polite"></span>
+        </div>
+      </form>
+    </section>
+  `;
+}
+
+function renderPlaceholderView(titleKey, emptyKey) {
+  return `
+    <div class="view-head">
+      <h2 class="view-title">${t(titleKey)}</h2>
+      ${llmStatusPill()}
+    </div>
+    <section class="card">
+      <p class="muted">${t(emptyKey)}</p>
+    </section>
+  `;
+}
+
+function renderMain() {
+  let html = "";
+  switch (state.route) {
+    case "home":
+      html = renderHomeView();
+      break;
+    case "inbox":
+      html = renderPlaceholderView("nav_inbox", "no_inbox_messages");
+      break;
+    case "tocollect":
+      html = renderPlaceholderView("nav_to_collect", "no_pending_balances");
+      break;
+    case "customers":
+      html = renderPlaceholderView("nav_customers", "loading");
+      break;
+    case "approvals":
+      html = renderPlaceholderView("nav_approvals", "no_pending_orders");
+      break;
+    case "packing":
+      html = renderPlaceholderView("nav_packing", "no_packing_items");
+      break;
+    case "trace":
+      html = renderPlaceholderView("nav_trace", "no_trace_yet");
+      break;
+    case "settings":
+      html = renderSettingsView();
+      break;
+    default:
+      html = renderHomeView();
+  }
+  els.viewRoot.innerHTML = html;
+
+  const settingsForm = document.getElementById("settings-form");
+  if (settingsForm) {
+    settingsForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const shop_name = document.getElementById("setting-shop-name").value.trim();
+      const always_speak = document.getElementById("setting-always-speak").checked;
+      const msgEl = document.getElementById("settings-save-msg");
+      try {
+        state.settings = await api.patchSettings({ shop_name, always_speak });
+        applyBrand();
+        msgEl.textContent = t("saved_ok");
+      } catch (err) {
+        msgEl.textContent = err.message || t("error_generic");
+      }
+    });
+  }
+}
+
+function escapeHtml(str) {
+  return String(str)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+function navigate(route) {
+  state.route = route;
+  renderNav();
+  renderMain();
+}
+
+async function refreshData() {
+  try {
+    const [health, settings, customers, orders, inbox] = await Promise.all([
+      api.health(),
+      api.getSettings(),
+      api.getCustomers(),
+      api.getOrders(),
+      api.getInbox(),
+    ]);
+    state.health = health;
+    state.settings = settings;
+    state.customers = customers || [];
+    state.orders = orders || [];
+    state.inbox = inbox || { pending_count: 0, orders: [], queued: [] };
+    applyBrand();
+    renderNav();
+    renderMain();
+  } catch {
+    renderMain();
+  }
+}
+
+function handleTablistKeys(container) {
+  container.addEventListener("keydown", (e) => {
+    const tabs = Array.from(container.querySelectorAll('[role="tab"]'));
+    const idx = tabs.indexOf(document.activeElement);
+    if (idx === -1) return;
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+      e.preventDefault();
+      tabs[(idx + 1) % tabs.length].focus();
+    } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+      e.preventDefault();
+      tabs[(idx - 1 + tabs.length) % tabs.length].focus();
+    }
+  });
+}
+
+function bindEvents() {
+  for (const btn of [els.mobileLangBtn, els.sideLangBtn]) {
+    if (btn) {
+      btn.addEventListener("click", () => {
+        const next = toggleLang();
+        api.patchSettings({ language: next }).catch(() => {});
+      });
+    }
+  }
+
+  window.addEventListener("dukaan:langchange", () => {
+    applyBrand();
+    renderLangButtons();
+    renderNav();
+    renderMain();
+  });
+
+  els.sheetClose.addEventListener("click", closeMoreSheet);
+  els.sheetBackdrop.addEventListener("click", (e) => {
+    if (e.target === els.sheetBackdrop) closeMoreSheet();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !els.sheetBackdrop.hidden) {
+      closeMoreSheet();
+    }
+  });
+
+  // Focus trap inside More dialog
+  els.sheetBackdrop.addEventListener("keydown", (e) => {
+    if (e.key !== "Tab" || els.sheetBackdrop.hidden) return;
+    const focusables = Array.from(
+      els.sheetBackdrop.querySelectorAll("button, [href], input, select, textarea")
+    );
+    if (!focusables.length) return;
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  });
+
+  handleTablistKeys(els.bottomNav);
+  handleTablistKeys(els.sideList);
+}
+
+setLang(getLang());
+applyBrand();
+renderLangButtons();
+renderNav();
+renderMain();
+bindEvents();
+refreshData();

@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="100%" height="100%" fill="none">
+  <defs>
+    <filter id="icon-shadow" x="-10%" y="-10%" width="128%" height="128%" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="5" stdDeviation="6" flood-color="#3A2B20" flood-opacity="0.08" />
+    </filter>
+  </defs>
+
+  
+  <rect x="4" y="4" width="120" height="120" rx="32" fill="#F9F5ED" stroke="#DACFB6" stroke-width="2" filter="url(#icon-shadow)" />
+  
+  
+  <rect x="26" y="46" width="76" height="60" rx="16" fill="#FFFFFF" stroke="#DACFB6" stroke-width="1.5" />
+
+  
+  <rect x="22" y="30" width="84" height="7" rx="3.5" fill="#3A2B20" />
+
+  
+  <path d="M25 37 h20 v11 c0 5.5 -4.5 10 -10 10 s-10 -4.5 -10 -10 Z" fill="#7E6A52" />
+  <path d="M45 37 h19 v11 c0 5.5 -4.2 10 -9.5 10 s-9.5 -4.5 -9.5 -10 Z" fill="#B89C82" />
+  <path d="M64 37 h19 v11 c0 5.5 -4.2 10 -9.5 10 s-9.5 -4.5 -9.5 -10 Z" fill="#7E6A52" />
+  <path d="M83 37 h20 v11 c0 5.5 -4.5 10 -10 10 s-10 -4.5 -10 -10 Z" fill="#B89C82" />
+
+  
+  <line x1="38" y1="74" x2="68" y2="74" stroke="#DACFB6" stroke-width="3.5" stroke-linecap="round" />
+  <line x1="38" y1="85" x2="60" y2="85" stroke="#DACFB6" stroke-width="3.5" stroke-linecap="round" />
+  <path d="M74 80 l6 6 l13 -13" fill="none" stroke="#7E6A52" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
+</svg>
