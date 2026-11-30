@@ -10,7 +10,9 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.api.customers import router as customers_router
+from app.api.inbox import router as inbox_router
 from app.api.message import router as message_router
+from app.api.orders import router as orders_router
 from app.config import get_settings
 from app.pipeline.llm import LLMClient
 from app.pipeline.orchestrator import flush_message_queue
@@ -66,6 +68,8 @@ def create_app() -> FastAPI:
 
     app.include_router(customers_router)
     app.include_router(message_router)
+    app.include_router(orders_router)
+    app.include_router(inbox_router)
 
     @app.get("/health")
     def health() -> dict[str, object]:
