@@ -13,6 +13,7 @@ def test_health_returns_ok() -> None:
     payload = response.json()
     assert payload["status"] == "ok"
     assert payload["app"] == "DukaanHisaab"
+    assert payload["model_status"] in {"model loading", "ready", "key not set", "disabled"}
     assert payload["keys"]["groq"] == "key not set"
     assert payload["keys"]["gemini"] == "key not set"
 
