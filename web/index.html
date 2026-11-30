@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DukaanHisaab</title>
+</head>
+<body>
+  <main>
+    <h1>DukaanHisaab</h1>
+    <p><em>Bolo ya likho, hisaab ho gaya.</em></p>
+    <p>Voice-first, type-friendly order and udhaar ledger assistant for kirana shops.</p>
+    <section aria-label="System status">
+      <h2>System Status</h2>
+      <pre id="health-status">Checking /health...</pre>
+    </section>
+  </main>
+  <script>
+    fetch("/health")
+      .then((res) => res.json())
+      .then((data) => {
+        document.getElementById("health-status").textContent = JSON.stringify(data, null, 2);
+      })
+      .catch((err) => {
+        document.getElementById("health-status").textContent = "Error: " + err.message;
+      });
+  </script>
+</body>
+</html>
