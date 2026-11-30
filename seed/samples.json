@@ -1,0 +1,34 @@
+[
+  {
+    "id": "sample_01",
+    "label": "Counter: Ramesh payment + udhaar",
+    "channel": "counter",
+    "input_type": "voice",
+    "customer_id": "cust_ramesh",
+    "text": "Ramesh ne 200 diye aur 300 ka saman udhaar"
+  },
+  {
+    "id": "sample_02",
+    "label": "Customer: Aata and tel order",
+    "channel": "customer",
+    "input_type": "voice",
+    "customer_id": "cust_kavita",
+    "text": "bhaiya 2 kilo aata aur ek tel bhej dena"
+  },
+  {
+    "id": "sample_03",
+    "label": "Customer: Ambiguous Sharma ji + self-correction",
+    "channel": "customer",
+    "input_type": "voice",
+    "customer_id": null,
+    "text": "Sharma ji bol raha hoon, do kilo chawal nahi teen kilo chawal aur ek namak bhej do"
+  },
+  {
+    "id": "sample_04",
+    "label": "Customer: Devanagari with Hindi number",
+    "channel": "customer",
+    "input_type": "text",
+    "customer_id": "cust_imran",
+    "text": "इमरान: डेढ़ किलो चीनी और दो पैकेट मैगी दे देना"
+  }
+]

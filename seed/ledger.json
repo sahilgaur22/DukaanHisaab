@@ -1,0 +1,162 @@
+[
+  {
+    "id": "led_001",
+    "customer_id": "cust_anil",
+    "customer_name": "Anil Yadav",
+    "entry_type": "udhaar",
+    "amount": 1600,
+    "note": "Monthly ration: aata, chawal, tel, toor dal",
+    "source": "counter_voice",
+    "created_at": "2026-09-15T10:15:00"
+  },
+  {
+    "id": "led_002",
+    "customer_id": "cust_anil",
+    "customer_name": "Anil Yadav",
+    "entry_type": "payment",
+    "amount": 200,
+    "note": "Cash jama",
+    "source": "counter_text",
+    "created_at": "2026-09-23T18:20:00"
+  },
+  {
+    "id": "led_003",
+    "customer_id": "cust_imran",
+    "customer_name": "Imran Khan",
+    "entry_type": "udhaar",
+    "amount": 1080,
+    "note": "Chawal 5 kg, refined oil, cheeni, chai patti",
+    "source": "customer_text",
+    "created_at": "2026-10-25T11:30:00"
+  },
+  {
+    "id": "led_004",
+    "customer_id": "cust_imran",
+    "customer_name": "Imran Khan",
+    "entry_type": "payment",
+    "amount": 200,
+    "note": "Part payment",
+    "source": "counter_voice",
+    "created_at": "2026-10-31T19:05:00"
+  },
+  {
+    "id": "led_005",
+    "customer_id": "cust_suresh_sharma",
+    "customer_name": "Suresh Sharma",
+    "entry_type": "udhaar",
+    "amount": 1500,
+    "note": "Family grocery order",
+    "source": "customer_voice",
+    "created_at": "2026-11-01T09:45:00"
+  },
+  {
+    "id": "led_006",
+    "customer_id": "cust_kavita",
+    "customer_name": "Kavita Patel",
+    "entry_type": "udhaar",
+    "amount": 850,
+    "note": "Aata, dal, spices",
+    "source": "customer_text",
+    "created_at": "2026-11-08T16:10:00"
+  },
+  {
+    "id": "led_007",
+    "customer_id": "cust_suresh_sharma",
+    "customer_name": "Suresh Sharma",
+    "entry_type": "payment",
+    "amount": 500,
+    "note": "UPI payment",
+    "source": "counter_text",
+    "created_at": "2026-11-10T17:40:00"
+  },
+  {
+    "id": "led_008",
+    "customer_id": "cust_meena",
+    "customer_name": "Meena Gupta",
+    "entry_type": "udhaar",
+    "amount": 510,
+    "note": "Poha, doodh, bread, biscuit",
+    "source": "counter_voice",
+    "created_at": "2026-11-12T08:50:00"
+  },
+  {
+    "id": "led_009",
+    "customer_id": "cust_kavita",
+    "customer_name": "Kavita Patel",
+    "entry_type": "payment",
+    "amount": 250,
+    "note": "Cash jama",
+    "source": "counter_voice",
+    "created_at": "2026-11-15T12:15:00"
+  },
+  {
+    "id": "led_010",
+    "customer_id": "cust_suresh_sharma",
+    "customer_name": "Suresh Sharma",
+    "entry_type": "udhaar",
+    "amount": 250,
+    "note": "Sarson tel aur namak",
+    "source": "customer_text",
+    "created_at": "2026-11-18T13:00:00"
+  },
+  {
+    "id": "led_011",
+    "customer_id": "cust_sunita",
+    "customer_name": "Sunita Devi",
+    "entry_type": "udhaar",
+    "amount": 400,
+    "note": "Chawal aur moong dal",
+    "source": "counter_text",
+    "created_at": "2026-11-18T17:20:00"
+  },
+  {
+    "id": "led_012",
+    "customer_id": "cust_ramesh",
+    "customer_name": "Ramesh Verma",
+    "entry_type": "udhaar",
+    "amount": 650,
+    "note": "Aata, cheeni, chai patti",
+    "source": "counter_voice",
+    "created_at": "2026-11-20T10:30:00"
+  },
+  {
+    "id": "led_013",
+    "customer_id": "cust_meena",
+    "customer_name": "Meena Gupta",
+    "entry_type": "payment",
+    "amount": 300,
+    "note": "Cash received",
+    "source": "counter_text",
+    "created_at": "2026-11-20T18:00:00"
+  },
+  {
+    "id": "led_014",
+    "customer_id": "cust_mahesh_sharma",
+    "customer_name": "Mahesh Sharma",
+    "entry_type": "udhaar",
+    "amount": 320,
+    "note": "Anda, doodh, bread",
+    "source": "customer_voice",
+    "created_at": "2026-11-22T09:15:00"
+  },
+  {
+    "id": "led_015",
+    "customer_id": "cust_ramesh",
+    "customer_name": "Ramesh Verma",
+    "entry_type": "payment",
+    "amount": 200,
+    "note": "Ramesh ne 200 jama kiye",
+    "source": "counter_voice",
+    "created_at": "2026-11-25T16:45:00"
+  },
+  {
+    "id": "led_016",
+    "customer_id": "cust_sunita",
+    "customer_name": "Sunita Devi",
+    "entry_type": "payment",
+    "amount": 400,
+    "note": "Full hisaab settled",
+    "source": "counter_text",
+    "created_at": "2026-11-28T11:00:00"
+  }
+]

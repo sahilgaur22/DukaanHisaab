@@ -1,0 +1,227 @@
+[
+  {
+    "id": "item_aata",
+    "name": "Chakki Aata",
+    "name_hi": "चक्की आटा",
+    "aliases": ["aata", "ata", "atta", "gehu aata", "wheat flour", "आटा", "अटा"],
+    "unit": "kg",
+    "price_per_unit": 42,
+    "category": "grains"
+  },
+  {
+    "id": "item_chawal",
+    "name": "Basmati Chawal",
+    "name_hi": "बासमती चावल",
+    "aliases": ["chawal", "rice", "basmati", "chaval", "चावल"],
+    "unit": "kg",
+    "price_per_unit": 75,
+    "category": "grains"
+  },
+  {
+    "id": "item_toor_dal",
+    "name": "Toor Dal",
+    "name_hi": "तूर दाल",
+    "aliases": ["toor dal", "arhar dal", "arhar", "dal", "दाल", "अरहर दाल", "तूर दाल"],
+    "unit": "kg",
+    "price_per_unit": 150,
+    "category": "pulses"
+  },
+  {
+    "id": "item_moong_dal",
+    "name": "Moong Dal",
+    "name_hi": "मूंग दाल",
+    "aliases": ["moong dal", "moong", "mung dal", "मूंग दाल"],
+    "unit": "kg",
+    "price_per_unit": 130,
+    "category": "pulses"
+  },
+  {
+    "id": "item_chana_dal",
+    "name": "Chana Dal",
+    "name_hi": "चना दाल",
+    "aliases": ["chana dal", "chana", "चना दाल"],
+    "unit": "kg",
+    "price_per_unit": 95,
+    "category": "pulses"
+  },
+  {
+    "id": "item_sarson_tel",
+    "name": "Sarson Tel",
+    "name_hi": "सरसों तेल",
+    "aliases": ["sarson tel", "tel", "mustard oil", "sarson oil", "तेल", "सरसों तेल"],
+    "unit": "litre",
+    "price_per_unit": 165,
+    "category": "oil"
+  },
+  {
+    "id": "item_refined_tel",
+    "name": "Refined Oil",
+    "name_hi": "रिफाइंड तेल",
+    "aliases": ["refined", "refined oil", "refined tel", "fortune oil", "रिफाइंड"],
+    "unit": "litre",
+    "price_per_unit": 145,
+    "category": "oil"
+  },
+  {
+    "id": "item_cheeni",
+    "name": "Cheeni",
+    "name_hi": "चीनी",
+    "aliases": ["cheeni", "chini", "sugar", "shakkar", "चीनी", "शक्कर"],
+    "unit": "kg",
+    "price_per_unit": 46,
+    "category": "essentials"
+  },
+  {
+    "id": "item_chai_patti",
+    "name": "Chai Patti",
+    "name_hi": "चाय पत्ती",
+    "aliases": ["chai patti", "chai", "tea", "patti", "चाय पत्ती", "चाय"],
+    "unit": "packet",
+    "price_per_unit": 120,
+    "category": "beverages"
+  },
+  {
+    "id": "item_namak",
+    "name": "Tata Namak",
+    "name_hi": "नमक",
+    "aliases": ["namak", "salt", "tata namak", "नमक"],
+    "unit": "kg",
+    "price_per_unit": 28,
+    "category": "essentials"
+  },
+  {
+    "id": "item_haldi",
+    "name": "Haldi Powder",
+    "name_hi": "हल्दी पाउडर",
+    "aliases": ["haldi", "turmeric", "haldi powder", "हल्दी"],
+    "unit": "packet",
+    "price_per_unit": 35,
+    "category": "spices"
+  },
+  {
+    "id": "item_mirch",
+    "name": "Lal Mirch Powder",
+    "name_hi": "लाल मिर्च",
+    "aliases": ["mirch", "lal mirch", "mirchi", "chilli powder", "मिर्च", "लाल मिर्च"],
+    "unit": "packet",
+    "price_per_unit": 45,
+    "category": "spices"
+  },
+  {
+    "id": "item_dhaniya",
+    "name": "Dhaniya Powder",
+    "name_hi": "धनिया पाउडर",
+    "aliases": ["dhaniya", "coriander", "dhaniya powder", "धनिया"],
+    "unit": "packet",
+    "price_per_unit": 38,
+    "category": "spices"
+  },
+  {
+    "id": "item_jeera",
+    "name": "Jeera",
+    "name_hi": "जीरा",
+    "aliases": ["jeera", "jira", "cumin", "जीरा"],
+    "unit": "packet",
+    "price_per_unit": 65,
+    "category": "spices"
+  },
+  {
+    "id": "item_doodh",
+    "name": "Full Cream Doodh",
+    "name_hi": "दूध",
+    "aliases": ["doodh", "dudh", "milk", "amul doodh", "दूध"],
+    "unit": "litre",
+    "price_per_unit": 66,
+    "category": "dairy"
+  },
+  {
+    "id": "item_dahi",
+    "name": "Dahi",
+    "name_hi": "दही",
+    "aliases": ["dahi", "curd", "दही"],
+    "unit": "packet",
+    "price_per_unit": 35,
+    "category": "dairy"
+  },
+  {
+    "id": "item_paneer",
+    "name": "Fresh Paneer",
+    "name_hi": "पनीर",
+    "aliases": ["paneer", "panir", "पनीर"],
+    "unit": "packet",
+    "price_per_unit": 90,
+    "category": "dairy"
+  },
+  {
+    "id": "item_anda",
+    "name": "Anda",
+    "name_hi": "अंडा",
+    "aliases": ["anda", "ande", "eggs", "egg", "अंडा", "अंडे"],
+    "unit": "dozen",
+    "price_per_unit": 84,
+    "category": "dairy"
+  },
+  {
+    "id": "item_bread",
+    "name": "Brown Bread",
+    "name_hi": "ब्रेड",
+    "aliases": ["bread", "bred", "ब्रेड"],
+    "unit": "packet",
+    "price_per_unit": 45,
+    "category": "bakery"
+  },
+  {
+    "id": "item_biscuit",
+    "name": "Parle-G Biscuit",
+    "name_hi": "बिस्कुट",
+    "aliases": ["biscuit", "biskut", "parle g", "parle-g", "बिस्कुट"],
+    "unit": "packet",
+    "price_per_unit": 10,
+    "category": "snacks"
+  },
+  {
+    "id": "item_maggi",
+    "name": "Maggi Noodles",
+    "name_hi": "मैगी",
+    "aliases": ["maggi", "maggie", "noodles", "मैगी"],
+    "unit": "packet",
+    "price_per_unit": 14,
+    "category": "snacks"
+  },
+  {
+    "id": "item_poha",
+    "name": "Poha",
+    "name_hi": "पोहा",
+    "aliases": ["poha", "pohe", "चिवड़ा", "पोहा"],
+    "unit": "kg",
+    "price_per_unit": 54,
+    "category": "grains"
+  },
+  {
+    "id": "item_sabun",
+    "name": "Bath Sabun",
+    "name_hi": "नहाने का साबुन",
+    "aliases": ["sabun", "soap", "lifebuoy", "lux", "साबुन"],
+    "unit": "piece",
+    "price_per_unit": 34,
+    "category": "household"
+  },
+  {
+    "id": "item_surf",
+    "name": "Washing Surf",
+    "name_hi": "सर्फ",
+    "aliases": ["surf", "detergent", "surf excel", "kapde ka powder", "सर्फ"],
+    "unit": "kg",
+    "price_per_unit": 135,
+    "category": "household"
+  },
+  {
+    "id": "item_toothpaste",
+    "name": "Colgate Toothpaste",
+    "name_hi": "टूथपेस्ट",
+    "aliases": ["toothpaste", "colgate", "manjan", "paste", "टूथपेस्ट", "मंजन"],
+    "unit": "piece",
+    "price_per_unit": 60,
+    "category": "household"
+  }
+]

@@ -16,6 +16,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY app ./app
 COPY web ./web
+COPY seed ./seed
 
 RUN mkdir -p /app/data && chmod 777 /app/data
 
