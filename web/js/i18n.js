@@ -81,6 +81,26 @@ export const STRINGS = {
   quantity_label: { en: "Quantity", hi: "मात्रा" },
   payment_label: { en: "Cash / UPI Paid", hi: "नकद / यूपीआई मिला" },
   mark_udhaar: { en: "Add remaining to udhaar", hi: "बाकी रकम उधार में जोड़ें" },
+  owner_app: { en: "Owner App", hi: "दुकान ऐप" },
+  chat_customer_picker: { en: "Customer", hi: "ग्राहक" },
+  auto_detect_customer: { en: "Auto-detect from message", hi: "संदेश से पहचानें" },
+  record_note: { en: "Record Voice Note", hi: "वॉइस नोट रिकॉर्ड करें" },
+  stop_recording: { en: "Stop Recording", hi: "रिकॉर्डिंग रोकें" },
+  upload_audio: { en: "Upload Audio", hi: "ऑडियो अपलोड करें" },
+  recording_now: { en: "Recording…", hi: "रिकॉर्ड हो रहा है…" },
+  recorder_unavailable: {
+    en: "Audio recording is unavailable here — upload a file or type below.",
+    hi: "यहाँ रिकॉर्डिंग उपलब्ध नहीं है — फ़ाइल अपलोड करें या नीचे टाइप करें।",
+  },
+  play_voice_note: { en: "Play voice note", hi: "वॉइस नोट चलाएँ" },
+  pause_voice_note: { en: "Pause voice note", hi: "वॉइस नोट रोकें" },
+  sample_notes_title: { en: "Try a sample message", hi: "सैंपल संदेश आज़माएँ" },
+  voice_channel: { en: "Voice Note", hi: "वॉइस नोट" },
+  text_channel: { en: "Typed Message", hi: "लिखा संदेश" },
+  shop_greeting: {
+    en: "Namaste! Speak, record a voice note, or type your kirana order below.",
+    hi: "नमस्ते! नीचे बोलकर, वॉइस नोट भेजकर या लिखकर अपना राशन ऑर्डर बताएँ।",
+  },
 };
 
 const STORAGE_KEY = "dukaan_lang";

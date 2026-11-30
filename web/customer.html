@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#7E6A52">
+  <title>DukaanHisaab — Simulated WhatsApp</title>
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="stylesheet" href="/static/css/tokens.css">
+  <link rel="stylesheet" href="/static/css/app.css">
+  <link rel="stylesheet" href="/static/css/customer.css">
+</head>
+<body>
+  <a id="chat-skip-link" class="skip-link" href="#chat-main">Skip to content</a>
+
+  <div class="chat-page">
+    <header class="chat-header">
+      <div class="chat-header-inner">
+        <div class="brand-link">
+          <img id="chat-logo" class="brand-logo-header" hidden alt="DukaanHisaab logo">
+          <div class="brand-text">
+            <h1 id="chat-shop-name" class="brand-wordmark">DukaanHisaab</h1>
+            <p id="chat-tagline" class="brand-tagline">hisaab ho gaya</p>
+          </div>
+        </div>
+        <div class="chat-header-actions">
+          <span id="sim-wa-pill" class="pill pill-info">
+            <span aria-hidden="true">●</span>
+            <span id="sim-wa-text">Simulated WhatsApp</span>
+          </span>
+          <a id="owner-app-link" class="btn btn-secondary" href="/">Owner App</a>
+          <button id="chat-lang-toggle" class="lang-toggle" type="button" aria-pressed="false">EN | हिं</button>
+        </div>
+      </div>
+    </header>
+
+    <main id="chat-main" class="chat-main" tabindex="-1">
+      <section class="card chat-toolbar" aria-label="Customer and audio tools">
+        <div class="field-group" style="flex:1;min-width:200px;">
+          <label id="chat-cust-label" class="field-label" for="chat-customer-select">Customer</label>
+          <select id="chat-customer-select" class="input-field"></select>
+        </div>
+        <div class="audio-tools">
+          <button id="record-note-btn" class="btn btn-secondary" type="button" aria-pressed="false">
+            <span id="record-note-label">Record Voice Note</span>
+          </button>
+          <label class="upload-label" for="upload-audio-input">
+            <span id="upload-audio-label">Upload Audio</span>
+          </label>
+          <input id="upload-audio-input" class="sr-only" type="file" accept="audio/*">
+        </div>
+      </section>
+
+      <section class="card" aria-label="Sample voice and text notes">
+        <p id="samples-title" class="muted" style="font-weight:600;margin-bottom:8px;">Try a sample message</p>
+        <div id="chat-samples" class="sample-chips"></div>
+      </section>
+
+      <section id="chat-thread" class="chat-thread" aria-live="polite"></section>
+
+      <div id="chat-input-dock" class="chat-dock"></div>
+    </main>
+  </div>
+
+  <script type="module" src="/static/js/customer_chat.js"></script>
+</body>
+</html>

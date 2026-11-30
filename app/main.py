@@ -98,6 +98,13 @@ def create_app() -> FastAPI:
             raise HTTPException(status_code=404, detail="Main screen not found")
         return FileResponse(index_file)
 
+    @app.get("/customer")
+    def customer_chat() -> FileResponse:
+        customer_file = get_settings().web_dir / "customer.html"
+        if not customer_file.is_file():
+            raise HTTPException(status_code=404, detail="Customer chat not found")
+        return FileResponse(customer_file)
+
     @app.get("/preview")
     def style_preview() -> FileResponse:
         preview_file = get_settings().web_dir / "preview.html"

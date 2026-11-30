@@ -4,6 +4,7 @@ import { formatNum, getLang, setLang, t, toggleLang } from "./i18n.js";
 import { mountInputBar } from "./input_bar.js";
 import { iconSvg, NAV_ITEMS } from "./nav.js";
 import { renderCounterHome, renderGuidedModalBody } from "./views/counter.js";
+import { renderInboxView } from "./views/inbox.js";
 
 const state = {
   route: "home",
@@ -323,11 +324,30 @@ function renderMain() {
     return;
   }
 
+  if (state.route === "inbox") {
+    const view = renderInboxView({
+      inbox: state.inbox,
+      onApprove: async (orderId) => {
+        await api.approveOrder(orderId, {});
+        await refreshData();
+      },
+      onReject: async (orderId) => {
+        await api.rejectOrder(orderId);
+        await refreshData();
+      },
+      onFlushQueue: async () => {
+        await api.flushQueue();
+        await refreshData();
+      },
+    });
+    els.viewRoot.innerHTML = view.html;
+    view.bind(els.viewRoot);
+    syncInputDock();
+    return;
+  }
+
   let html = "";
   switch (state.route) {
-    case "inbox":
-      html = renderPlaceholderView("nav_inbox", "no_inbox_messages");
-      break;
     case "tocollect":
       html = renderPlaceholderView("nav_to_collect", "no_pending_balances");
       break;
