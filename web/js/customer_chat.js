@@ -2,6 +2,7 @@ import { api } from "./api.js";
 import { BRAND_NAME, LOGO_SRC } from "./brand.js";
 import { getLang, setLang, t, toggleLang } from "./i18n.js";
 import { mountInputBar } from "./input_bar.js";
+import { speakReply } from "./voice.js";
 
 const chatState = {
   customers: [],
@@ -230,6 +231,9 @@ function appendReplyFromResponse(res) {
     clarifications: res.needs_clarification ? res.clarifications : [],
   });
   renderThread();
+  if (res.should_speak) {
+    speakReply(text, { lang, enabled: true });
+  }
 }
 
 async function sendCustomerText(text, inputType = "text", displayText = null) {

@@ -4,6 +4,39 @@ export function isSpeechRecognitionSupported() {
   return Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
 }
 
+export function isSpeechSynthesisSupported() {
+  return typeof window !== "undefined" && "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined";
+}
+
+export function stopSpeaking() {
+  if (isSpeechSynthesisSupported()) {
+    try {
+      window.speechSynthesis.cancel();
+    } catch {
+      // Ignore synthesis cancel errors
+    }
+  }
+}
+
+export function speakReply(text, { lang = getLang(), enabled = true } = {}) {
+  if (!enabled || !text || !isSpeechSynthesisSupported()) return false;
+  try {
+    const targetLang = lang === "hi" ? "hi-IN" : "en-IN";
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(String(text));
+    utter.lang = targetLang;
+    const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+    const match =
+      voices.find((v) => v.lang && v.lang.toLowerCase() === targetLang.toLowerCase()) ||
+      voices.find((v) => v.lang && v.lang.toLowerCase().startsWith(lang === "hi" ? "hi" : "en"));
+    if (match) utter.voice = match;
+    window.speechSynthesis.speak(utter);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function createSpeechController({
   onState = () => {},
   onTranscript = () => {},

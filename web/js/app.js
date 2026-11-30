@@ -3,6 +3,7 @@ import { BRAND_NAME, LOGO_SRC } from "./brand.js";
 import { formatNum, getLang, setLang, t, toggleLang } from "./i18n.js";
 import { mountInputBar } from "./input_bar.js";
 import { iconSvg, NAV_ITEMS } from "./nav.js";
+import { speakReply } from "./voice.js";
 import { renderApprovalsView } from "./views/approvals.js";
 import { renderCounterHome, renderGuidedModalBody } from "./views/counter.js";
 import { renderInboxView } from "./views/inbox.js";
@@ -303,6 +304,12 @@ async function handleApproveOrder(orderId, payload = {}) {
   if (state.lastCounterResponse && state.lastCounterResponse.order && state.lastCounterResponse.order.id === orderId) {
     state.lastCounterResponse = null;
   }
+  const alwaysSpeak = Boolean(state.settings && state.settings.always_speak);
+  if (payload.approved_by_voice || alwaysSpeak) {
+    const lang = getLang();
+    const draft = result.confirmation_draft && (lang === "hi" ? result.confirmation_draft.hi : result.confirmation_draft.en);
+    speakReply(draft, { lang, enabled: true });
+  }
   await refreshData();
 }
 
@@ -310,6 +317,10 @@ async function handleClarifyOrder(orderId, answer, inputType = "text") {
   const res = await api.clarifyOrder(orderId, answer, inputType);
   if (state.lastCounterResponse && state.lastCounterResponse.order && state.lastCounterResponse.order.id === orderId) {
     state.lastCounterResponse = res;
+  }
+  if (res.should_speak) {
+    const lang = getLang();
+    speakReply(lang === "hi" ? res.reply_hi : res.reply_en, { lang, enabled: true });
   }
   await refreshData();
 }
@@ -414,6 +425,10 @@ function syncInputDock() {
             input_type: inputType,
           });
           state.lastCounterResponse = res;
+          if (res.should_speak) {
+            const lang = getLang();
+            speakReply(lang === "hi" ? res.reply_hi : res.reply_en, { lang, enabled: true });
+          }
           await refreshData();
         },
       });

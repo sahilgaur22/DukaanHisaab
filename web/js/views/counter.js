@@ -1,5 +1,6 @@
 import { BRAND_NAME } from "../brand.js";
 import { formatINR, formatNum, getLang, t } from "../i18n.js";
+import { speakReply } from "../voice.js";
 import { bindClarifySections } from "./clarify_card.js";
 import {
   escapeHtml,
@@ -44,7 +45,10 @@ export function renderCounterHome({
       <section class="card" aria-live="polite">
         <div class="view-head">
           <span class="pill ${pillClass}"><span aria-hidden="true">${pillIcon}</span><span>${pillText}</span></span>
-          <span class="muted">${escapeHtml(lastResp.llm_status || "")}</span>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span class="muted">${escapeHtml(lastResp.llm_status || "")}</span>
+            <button type="button" class="btn btn-secondary" data-speak-text="${escapeHtml(replyText)}">${t("listen_reply")}</button>
+          </div>
         </div>
         <p style="margin:10px 0 0;font-weight:600;">${escapeHtml(replyText)}</p>
       </section>
@@ -143,6 +147,11 @@ export function renderCounterHome({
       });
       root.querySelectorAll("[data-copy-draft]").forEach((btn) => {
         btn.addEventListener("click", () => onCopyDraft(btn.getAttribute("data-copy-draft"), btn));
+      });
+      root.querySelectorAll("[data-speak-text]").forEach((btn) => {
+        btn.addEventListener("click", () =>
+          speakReply(btn.getAttribute("data-speak-text"), { lang: getLang(), enabled: true })
+        );
       });
       bindClarifySections(root, onClarifyOrder);
     },

@@ -128,6 +128,7 @@ export const STRINGS = {
     en: "Handed to owner after 2 questions.",
     hi: "2 सवालों के बाद मालिक के पास भेजा गया।",
   },
+  listen_reply: { en: "Read aloud", hi: "सुनें" },
 };
 
 const STORAGE_KEY = "dukaan_lang";
