@@ -627,3 +627,49 @@
   background: var(--canvas);
 }
 
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.ledger-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-table);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.ledger-table th,
+.ledger-table td {
+  padding: 10px 8px;
+  text-align: left;
+  border-bottom: 1px solid var(--divider);
+}
+
+.ledger-table th {
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.ledger-table .num-col {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.trace-timeline {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+  padding-left: 12px;
+  border-left: 2px solid var(--divider);
+}
+
+.trace-step {
+  padding: 8px 12px;
+  border-radius: var(--radius-input);
+  background: var(--canvas);
+  border: 1px solid var(--line);
+}
+

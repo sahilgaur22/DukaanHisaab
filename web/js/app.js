@@ -6,12 +6,15 @@ import { iconSvg, NAV_ITEMS } from "./nav.js";
 import { speakReply } from "./voice.js";
 import { renderApprovalsView } from "./views/approvals.js";
 import { renderCounterHome, renderGuidedModalBody } from "./views/counter.js";
+import { renderCustomersView, renderNewCustomerModal } from "./views/customers.js";
 import { renderInboxView } from "./views/inbox.js";
 import {
   detectApprovalCommand,
   escapeHtml,
   renderEditOrderModal,
 } from "./views/order_card.js";
+import { renderPackingView } from "./views/packing.js";
+import { renderTraceView } from "./views/trace.js";
 
 const state = {
   route: "home",
@@ -25,6 +28,11 @@ const state = {
   lastCounterResponse: null,
   lastApproval: null,
   lastMoreTrigger: null,
+  customerSearch: "",
+  selectedCustomerDetail: null,
+  showAllLedger: false,
+  allLedger: [],
+  expandedTraceIds: new Set(),
 };
 
 let counterInputBar = null;
@@ -336,6 +344,29 @@ async function handleCopyDraft(text, btn) {
   }
 }
 
+function openNewCustomerSheet() {
+  els.guidedTitle.textContent = t("add_customer");
+  els.guidedClose.setAttribute("aria-label", t("close"));
+  els.guidedBody.innerHTML = renderNewCustomerModal();
+  els.guidedBackdrop.hidden = false;
+
+  const form = document.getElementById("new-customer-form");
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const name = document.getElementById("new-cust-name").value.trim();
+    const phone = document.getElementById("new-cust-phone").value.trim();
+    const locality = document.getElementById("new-cust-locality").value.trim();
+    const errEl = document.getElementById("new-cust-err");
+    try {
+      await api.createCustomer({ name, phone, locality });
+      closeModalSheet();
+      await refreshData();
+    } catch (err) {
+      errEl.textContent = err.message || t("error_generic");
+    }
+  });
+}
+
 function llmStatusPill() {
   if (!state.health) {
     return `<span class="pill pill-info"><span aria-hidden="true">…</span><span>${t("loading")}</span></span>`;
@@ -504,20 +535,83 @@ function renderMain() {
     return;
   }
 
+  if (state.route === "customers" || state.route === "tocollect") {
+    const view = renderCustomersView({
+      customers: state.customers,
+      selectedDetail: state.selectedCustomerDetail,
+      showAllLedger: state.showAllLedger,
+      allLedger: state.allLedger,
+      searchQuery: state.customerSearch,
+      onlyWithBalance: state.route === "tocollect",
+      onSearch: (q) => {
+        state.customerSearch = q;
+        renderMain();
+        const inp = document.getElementById("customer-search-input");
+        if (inp) {
+          inp.focus();
+          inp.setSelectionRange(q.length, q.length);
+        }
+      },
+      onSelectCustomer: async (cid) => {
+        state.selectedCustomerDetail = await api.getCustomerDetail(cid);
+        state.showAllLedger = false;
+        renderMain();
+      },
+      onBackToList: () => {
+        state.selectedCustomerDetail = null;
+        state.showAllLedger = false;
+        renderMain();
+      },
+      onToggleAllLedger: async () => {
+        state.allLedger = await api.getLedger();
+        state.showAllLedger = true;
+        state.selectedCustomerDetail = null;
+        renderMain();
+      },
+      onOpenNewCustomer: openNewCustomerSheet,
+    });
+    els.viewRoot.innerHTML = view.html;
+    view.bind(els.viewRoot);
+    syncInputDock();
+    return;
+  }
+
+  if (state.route === "packing") {
+    const view = renderPackingView({
+      orders: state.orders,
+      onUpdatePacking: async (orderId, nextStatus) => {
+        await api.updatePacking(orderId, nextStatus);
+        await refreshData();
+      },
+    });
+    els.viewRoot.innerHTML = view.html;
+    view.bind(els.viewRoot);
+    syncInputDock();
+    return;
+  }
+
+  if (state.route === "trace") {
+    const view = renderTraceView({
+      orders: state.orders,
+      lastCounterResponse: state.lastCounterResponse,
+      expandedOrderIds: state.expandedTraceIds,
+      onToggleExpand: (oid) => {
+        if (state.expandedTraceIds.has(oid)) {
+          state.expandedTraceIds.delete(oid);
+        } else {
+          state.expandedTraceIds.add(oid);
+        }
+        renderMain();
+      },
+    });
+    els.viewRoot.innerHTML = view.html;
+    view.bind(els.viewRoot);
+    syncInputDock();
+    return;
+  }
+
   let html = "";
   switch (state.route) {
-    case "tocollect":
-      html = renderPlaceholderView("nav_to_collect", "no_pending_balances");
-      break;
-    case "customers":
-      html = renderPlaceholderView("nav_customers", "loading");
-      break;
-    case "packing":
-      html = renderPlaceholderView("nav_packing", "no_packing_items");
-      break;
-    case "trace":
-      html = renderPlaceholderView("nav_trace", "no_trace_yet");
-      break;
     case "settings":
       html = renderSettingsView();
       break;

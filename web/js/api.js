@@ -29,6 +29,8 @@ export const api = {
   getCustomers: (q = "") =>
     request(`/api/customers${q ? `?q=${encodeURIComponent(q)}` : ""}`),
   getCustomerDetail: (id) => request(`/api/customers/${encodeURIComponent(id)}`),
+  createCustomer: (payload) =>
+    request("/api/customers", { method: "POST", body: JSON.stringify(payload) }),
   getPriceList: (q = "") =>
     request(`/api/price-list${q ? `?q=${encodeURIComponent(q)}` : ""}`),
   getOrders: (status = "") =>
