@@ -9,6 +9,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
+from app.api.customers import router as customers_router
 from app.config import Settings, get_settings
 from app.store import get_store
 
@@ -52,6 +53,8 @@ def create_app() -> FastAPI:
 
     if settings.web_dir.is_dir():
         app.mount("/static", StaticFiles(directory=str(settings.web_dir)), name="static")
+
+    app.include_router(customers_router)
 
     @app.get("/health")
     def health() -> dict[str, object]:
